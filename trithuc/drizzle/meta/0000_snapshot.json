@@ -1,0 +1,16 @@
+{
+  "version": "6", "dialect": "sqlite", "id": "25c0ac26-a273-4088-bb20-7d27fa09a405", "prevId": "00000000-0000-0000-0000-000000000000",
+  "tables": {
+    "workspace_records": {
+      "name": "workspace_records",
+      "columns": {
+        "scope": {"name":"scope","type":"text","primaryKey":false,"notNull":true,"autoincrement":false},
+        "id": {"name":"id","type":"text","primaryKey":false,"notNull":true,"autoincrement":false},
+        "data": {"name":"data","type":"text","primaryKey":false,"notNull":true,"autoincrement":false},
+        "revision": {"name":"revision","type":"integer","primaryKey":false,"notNull":true,"autoincrement":false,"default":1}
+      },
+      "indexes": {}, "foreignKeys": {}, "compositePrimaryKeys": {"workspace_records_scope_id_pk":{"columns":["scope","id"],"name":"workspace_records_scope_id_pk"}}, "uniqueConstraints": {}, "checkConstraints": {}
+    }
+  },
+  "views": {}, "enums": {}, "_meta": {"schemas":{},"tables":{},"columns":{}}, "internal":{"indexes":{}}
+}

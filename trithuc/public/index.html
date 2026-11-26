@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#742e3d">
+  <meta name="description" content="Không gian học thuật của Trung tâm hỗ trợ học thuật. Tra cứu tài liệu đã duyệt, hỏi đáp có trích nguồn và xây dựng lộ trình ôn tập.">
+  <title>Tổng quan · Tri Thức</title>
+  <link rel="icon" href="/assets/crest.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/app.css">
+  <link rel="stylesheet" href="/screens.css">
+</head>
+<body>
+  <a class="skip" href="#main">Đến nội dung chính</a>
+  <div id="mobile-scrim" hidden></div>
+  <aside id="sidebar" class="sidebar" aria-label="Điều hướng chính">
+    <a class="brand" href="#overview" aria-label="Tri Thức – Tổng quan">
+      <img src="/assets/crest.svg" alt="" width="44" height="49">
+      <span><strong>Tri Thức</strong><small>ACADEMIC HUB</small></span>
+    </a>
+    <button type="button" id="menu-close" class="icon-button menu-close" aria-label="Đóng trình đơn"></button>
+    <nav id="navigation"></nav>
+    <div class="sidebar-bottom">
+      <button type="button" class="integrity-link" id="integrity-open"></button>
+      <a class="account-link" href="#account" id="profile-link"><span class="avatar">…</span><span class="account-text">Tài khoản</span></a>
+    </div>
+  </aside>
+  <div class="workspace">
+    <header class="topbar">
+      <button type="button" id="menu-toggle" class="icon-button menu-toggle" aria-controls="sidebar" aria-expanded="false" aria-label="Mở trình đơn"></button>
+      <div class="breadcrumbs" aria-label="Vị trí hiện tại"><span id="crumb-symbol"></span><a href="#overview">Không gian học tập</a><span class="slash">/</span><span id="current-page">Tổng quan</span></div>
+      <div class="date" id="today"></div>
+    </header>
+    <main id="main" tabindex="-1"><p class="initial-load">Đang mở không gian học tập…</p></main>
+  </div>
+  <dialog id="integrity-panel" class="integrity-panel" aria-labelledby="integrity-title">
+    <div class="dialog-heading"><span class="tool-symbol sage" id="integrity-symbol"></span><button type="button" class="icon-button" id="integrity-close" aria-label="Đóng"></button></div>
+    <h2 id="integrity-title">Liêm chính học thuật</h2>
+    <p>Trợ lý giúp bạn hiểu khái niệm, tìm nguồn tham khảo và tự xây dựng cách giải. Với bài tập tính điểm, trợ lý chỉ gợi ý hướng học và câu hỏi tự kiểm tra.</p>
+    <p>Mở trích dẫn bên dưới từng câu trả lời để đọc đoạn nguồn và kiểm tra phiên bản tài liệu.</p>
+    <button type="button" class="primary-button" id="integrity-done">Đã hiểu</button>
+  </dialog>
+  <div id="toasts" role="status" aria-live="polite"></div>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
