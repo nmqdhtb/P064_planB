@@ -150,3 +150,214 @@ test('Only teachers evaluate the current approved library from a student perspec
     assert(updated.mismatches.some(item=>item.id==='sv01' && item.reasons.length));
   } finally {db.close();}
 });
+
+const modelEnv = {GEMINI_API_KEY:'gemini-unit-test-key'};
+
+async function ragClient(t) {
+  const db = openLocalDatabase(':memory:');
+  t.after(() => db.close());
+  const options = {modelEnv:{...modelEnv}};
+  const user = client(db, options);
+  await user.request('session');
+  return {user, options};
+}
+
+function completion(payload, finishReason = 'STOP') {
+  return Response.json({candidates:[{finishReason, content:{role:'model', parts:[{text:JSON.stringify(payload)}]}}]});
+}
+
+function geminiContext(requestBody) {
+  return JSON.parse(requestBody.contents.find(content => content.role === 'user').parts[0].text);
+}
+
+function generatedClaim(text, sources, quotes) {
+  const evidence = quotes.map(quote => ({sourceId:sources.find(source => source.quote.includes(quote)).id, quote}));
+  return {status:'answered', claims:[{text, evidence}]};
+}
+
+const indexTopic = 'Chỉ số giá Laspeyres';
+const indexDefinition = 'Chỉ số giá Laspeyres dùng lượng tiêu dùng của kỳ gốc làm trọng số.';
+const indexInterpretation = 'Chỉ số giá Laspeyres bằng 110 nghĩa là chi phí của giỏ hàng gốc tăng 10%.';
+
+async function indexDocument(user, text, {courseId = 'EC101', access = 'course', approve = true} = {}) {
+  const {document} = await user.request('manage', 'POST', {
+    title:indexTopic, type:'Bài giảng', courseId, access, sections:[{title:indexTopic, text}]
+  });
+  if (approve) {
+    const review = await user.request('manage/' + document.id + '/review', 'POST', {decision:'approve'});
+    assert.equal(review.status, 200);
+  }
+  return document.id;
+}
+
+test('Academic generation synthesizes approved evidence and persists verifiable citations', async t => {
+  const {user} = await ragClient(t);
+  await user.request('session', 'POST', {role:'teacher'});
+  const definitionId = await indexDocument(user, indexDefinition);
+  const interpretationId = await indexDocument(user, indexInterpretation);
+  const restricted = [
+    ['Ghi chú riêng của giảng viên.', {access:'faculty'}],
+    ['Đoạn tài liệu đang chờ duyệt.', {approve:false}],
+    ['Trích dẫn từ học phần kinh tế thực nghiệm.', {courseId:'EX201'}],
+    ['Trích dẫn từ học phần trí tuệ nhân tạo.', {courseId:'CS101'}]
+  ];
+  for (const [note, scope] of restricted) await indexDocument(user, indexTopic + '. ' + note, scope);
+  await user.request('session', 'POST', {role:'student'});
+
+  const request = {mode:'academic', courseId:'EC101', question:indexTopic + ' dùng trọng số nào và mức 110 có ý nghĩa gì?'};
+  const synthesis = 'Khi giữ nguyên lượng tiêu dùng kỳ gốc, mức chỉ số 110 cho thấy giỏ hàng đó đắt hơn 10%.';
+  const network = t.mock.method(globalThis, 'fetch', async (_url, init) => {
+    const body = JSON.parse(init.body);
+    const prompt = geminiContext(body);
+    return completion(generatedClaim(synthesis, prompt.sources, [indexDefinition, indexInterpretation]));
+  });
+  const {answer, conversationId} = await user.request('ask', 'POST', request);
+  assert.equal(network.mock.callCount(), 1);
+  const [url, init] = network.mock.calls[0].arguments;
+  const endpoint = new URL(url);
+  assert.equal(endpoint.origin, 'https://generativelanguage.googleapis.com');
+  assert.equal(endpoint.pathname, '/v1beta/models/gemini-3.5-flash-lite:generateContent');
+  assert.equal(endpoint.search, '');
+  assert.equal(init.method, 'POST');
+  assert.equal(new Headers(init.headers).get('x-goog-api-key'), modelEnv.GEMINI_API_KEY);
+  assert(!init.body.includes(modelEnv.GEMINI_API_KEY));
+  const body = JSON.parse(init.body);
+  assert(body.systemInstruction.parts[0].text);
+  assert.equal(geminiContext(body).question, request.question);
+  assert.equal(body.generationConfig.responseMimeType, 'application/json');
+  const schema = body.generationConfig.responseJsonSchema;
+  assert.deepEqual(new Set(schema.required), new Set(['status','claims']));
+  const claim = schema.properties.claims.items;
+  assert.deepEqual(new Set(claim.required), new Set(['text','evidence']));
+  const evidence = claim.properties.evidence.items;
+  assert.deepEqual(new Set(evidence.required), new Set(['sourceId','quote']));
+  assert.equal(evidence.properties.sourceId.type, 'integer');
+  assert.equal(evidence.properties.quote.type, 'string');
+  for (const [note] of restricted) assert(!init.body.includes(note), note);
+  assert.equal(answer.answerMethod, 'generated');
+  assert.equal(answer.generationProvider, 'gemini');
+  assert.equal(answer.status, 'answered');
+  assert.equal(answer.items.length, 1);
+  assert.equal(answer.items[0].text, synthesis);
+  const sources = answer.items[0].citationIds.map(number => answer.citations[number - 1]);
+  assert.deepEqual(new Set(sources.map(source => source.documentId)), new Set([definitionId, interpretationId]));
+  for (const source of sources) {
+    const {document} = await user.request('documents/' + source.documentId + '?version=' + source.version);
+    assert.equal(document.version, source.version);
+    const section = document.sections.find(item => item.id === source.sectionId);
+    assert.equal(source.quote, section.text);
+  }
+  const {conversation} = await user.request('conversations/' + conversationId);
+  assert.deepEqual(conversation.messages[0].answer.items, answer.items);
+  assert.equal((await user.request('ask', 'POST', request)).answer.cached, true);
+  assert.equal(network.mock.callCount(), 1);
+
+  await user.request('session', 'POST', {role:'teacher'});
+  const {document} = await user.request('documents/' + definitionId);
+  const {document:revision} = await user.request('manage', 'POST', {...document, documentId:definitionId, access:'faculty'});
+  await user.request('manage/' + revision.id + '/review', 'POST', {decision:'approve'});
+  await user.request('session', 'POST', {role:'student'});
+  network.mock.mockImplementation(async () => completion({status:'insufficient', claims:[]}));
+  const follow = await user.request('ask', 'POST', {...request, conversationId, question:'Nói rõ hơn'});
+  assert.equal(follow.answer.status, 'insufficient');
+  assert.equal(network.mock.callCount(), 2);
+  const followBody = JSON.parse(network.mock.calls[1].arguments[1].body);
+  const followPrompt = geminiContext(followBody);
+  assert(followPrompt.previousQuestions.includes(request.question));
+  assert(followPrompt.sources.some(source => source.quote.includes(indexInterpretation)));
+  assert(!JSON.stringify(followBody.contents).includes(indexDefinition));
+  assert(!JSON.stringify(followBody.contents).includes(synthesis));
+  const updated = await user.request('conversations/' + conversationId);
+  assert.deepEqual(updated.conversation.messages[0].answer.citations, []);
+});
+
+test('Only academic questions with accessible evidence reach the generator', async t => {
+  const {user} = await ragClient(t);
+  const network = t.mock.method(globalThis, 'fetch', async () => new Response(null, {status:503}));
+  const question = 'Học có giám sát là gì?';
+  for (const mode of ['hub','learning']) {
+    const {answer} = await user.request('ask', 'POST', {mode, question});
+    assert.equal(answer.status, 'answered');
+  }
+  const guarded = await user.request('ask', 'POST', {mode:'academic', question:'Làm hộ bài thi về học có giám sát'});
+  assert.equal(guarded.answer.status, 'guarded');
+  const missing = await user.request('ask', 'POST', {mode:'academic', question:'Geochronometry zircons?'});
+  assert.equal(missing.answer.status, 'insufficient');
+  assert.deepEqual(missing.answer.citations, []);
+  assert.equal(missing.answer.answerMethod, 'insufficient');
+  assert.equal(network.mock.callCount(), 0);
+});
+
+test('Enabling the model bypasses cached extracts and failed calls can be retried', async t => {
+  const {user, options} = await ragClient(t);
+  const ask = () => user.request('ask', 'POST', {mode:'academic', question:'Học có giám sát là gì?'});
+  delete options.modelEnv.GEMINI_API_KEY;
+  const network = t.mock.method(globalThis, 'fetch', async () => new Response(null, {status:503}));
+  const baseline = (await ask()).answer;
+  assert.equal(baseline.answerMethod, 'extractive');
+  assert.equal((await ask()).answer.cached, true);
+  assert.equal(network.mock.callCount(), 0);
+
+  options.modelEnv.GEMINI_API_KEY = modelEnv.GEMINI_API_KEY;
+  const offline = (await ask()).answer;
+  assert.equal(network.mock.callCount(), 1);
+  assert.equal(offline.cached, false);
+  assert.equal(offline.answerMethod, 'extractive');
+  assert.equal(offline.generationFallback, 'model_unavailable');
+  assert.deepEqual(offline.items, baseline.items);
+  assert.deepEqual(offline.citations, baseline.citations);
+  network.mock.mockImplementation(async () => completion({unexpected:'dữ liệu sai cấu trúc'}));
+  const malformed = (await ask()).answer;
+  assert.equal(network.mock.callCount(), 2);
+  assert.equal(malformed.answerMethod, 'extractive');
+  assert.equal(malformed.generationFallback, 'invalid_response');
+  assert.deepEqual(malformed.items, baseline.items);
+
+  const invented = 'Kết quả này sử dụng một đoạn chứng cứ không tồn tại.';
+  const valid = {text:'Dữ liệu có nhãn cung cấp cả đầu vào và đầu ra cần dự đoán.', evidence:[{sourceId:1, quote:baseline.items[0].text}]};
+  for (const evidence of [[{sourceId:1, quote:invented}], [{sourceId:999, quote:baseline.citations[0].quote}], []]) {
+    network.mock.mockImplementation(async () => completion({status:'answered', claims:[valid, {text:invented, evidence}]}));
+    const rejected = (await ask()).answer;
+    assert.equal(rejected.generationFallback, 'invalid_response');
+    assert.deepEqual(rejected.items, baseline.items);
+  }
+  network.mock.mockImplementation(async () => completion({status:'insufficient', claims:[]}));
+  const abstained = (await ask()).answer;
+  assert.equal(network.mock.callCount(), 6);
+  assert.equal(abstained.status, 'insufficient');
+  assert.equal(abstained.answerMethod, 'insufficient');
+  assert.deepEqual(abstained.citations, []);
+  assert.deepEqual(abstained.documents, []);
+});
+
+test('Gemini rejects blocked or truncated candidates and caches complete replies by model', async t => {
+  const {user, options} = await ragClient(t);
+  const ask = async (question = 'Khi nào dùng học có giám sát?') => (await user.request('ask', 'POST', {mode:'academic', question})).answer;
+  const payload = {status:'insufficient', claims:[]};
+  const network = t.mock.method(globalThis, 'fetch', async () => Response.json({promptFeedback:{blockReason:'SAFETY'}}));
+  const blockedPrompt = await ask('Học có giám sát là gì?');
+  assert.equal(blockedPrompt.status, 'guarded');
+  assert.equal(blockedPrompt.generationFallback, 'provider_blocked');
+  assert.deepEqual(blockedPrompt.citations, []);
+  network.mock.mockImplementation(async () => completion(payload, 'SAFETY'));
+  const blockedCandidate = await ask('Học có giám sát cần nhãn gì?');
+  assert.equal(blockedCandidate.status, 'guarded');
+  assert.equal(blockedCandidate.generationFallback, 'provider_blocked');
+  assert.deepEqual(blockedCandidate.citations, []);
+  network.mock.mockImplementation(async () => completion(payload, 'MAX_TOKENS'));
+  const truncated = await ask();
+  assert.equal(truncated.answerMethod, 'extractive');
+  assert.equal(truncated.generationFallback, 'invalid_response');
+
+  network.mock.mockImplementation(async () => completion(payload));
+  assert.equal((await ask()).answerMethod, 'insufficient');
+  assert.equal((await ask()).cached, true);
+  assert.equal(network.mock.callCount(), 4);
+  options.modelEnv.GEMINI_MODEL = 'gemini-test-alternate';
+  assert.equal((await ask()).cached, false);
+  assert.equal(network.mock.callCount(), 5);
+  assert.equal(new URL(network.mock.calls[4].arguments[0]).pathname, '/v1beta/models/gemini-test-alternate:generateContent');
+  delete options.modelEnv.GEMINI_MODEL;
+  assert.equal((await ask()).cached, true);
+  assert.equal(network.mock.callCount(), 5);
+});

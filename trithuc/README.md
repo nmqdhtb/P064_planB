@@ -12,6 +12,18 @@ node dev.mjs --port 3000
 
 Mở [Tri Thức trên máy](http://127.0.0.1:3000/). Dữ liệu phiên làm việc, tài liệu mới, tài liệu đã lưu và hội thoại được ghi vào SQLite tại `.data/workspace.sqlite`. Có thể chỉ định vị trí khác bằng `TRITHUC_DB`.
 
+### Bật Gemini cho Trợ lý học thuật
+
+Lấy khóa Gemini API trong [Google AI Studio](https://aistudio.google.com/apikey). Trong thư mục `trithuc`, thêm dòng sau vào tệp `.env` và thay phần trong dấu ngoặc bằng khóa của bạn.
+
+```dotenv
+GEMINI_API_KEY=<khóa Gemini API>
+```
+
+Chạy hoặc khởi động lại bằng `node dev.mjs --port 3000`. Máy chủ tự đọc `.env` và Git bỏ qua tệp này. Mô hình mặc định là `gemini-3.5-flash-lite`. Để chọn mô hình Gemini khác có hỗ trợ đầu ra JSON theo lược đồ, đặt thêm `GEMINI_MODEL`. Với Docker, truyền tệp bằng `--env-file`. Với Worker, lưu `GEMINI_API_KEY` dưới dạng secret ở môi trường máy chủ.
+
+Mở **Trợ lý học thuật** và hỏi “Quá khớp và rò rỉ dữ liệu khác nhau thế nào?”. Khi thấy **Gemini tổng hợp từ tài liệu**, bấm số nguồn sau từng ý để mở đúng mục và phiên bản. Nhãn **Trích nguyên văn từ tài liệu** cho biết hệ thống đang dùng đoạn trích sẵn có, chẳng hạn khi chưa cấu hình khóa hoặc dịch vụ Gemini tạm thời gặp lỗi.
+
 ## Thử một vòng hoàn chỉnh
 
 1. Mở **Trợ lý học thuật** và hỏi “Học có giám sát khác học không giám sát như thế nào?”. Chọn trích dẫn để mở đúng mục và phiên bản gốc.
@@ -35,10 +47,10 @@ PowerPoint dùng thư viện chuẩn Python. PDF văn bản cần Poppler (pdfto
 ## Kiến trúc và vận hành
 
 - Giao diện dùng HTML, CSS và JavaScript ES modules. API dùng Web Fetch API để chạy cả trên Node.js và Cloudflare Worker. Cơ sở dữ liệu là SQLite cục bộ hoặc D1 khi triển khai trên Sites.
-- Bộ truy xuất giới hạn tài liệu theo quyền và trạng thái duyệt trước khi xếp hạng. Điểm kết hợp BM25, nhóm khái niệm đồng nghĩa Việt–Anh, tiêu đề và độ phủ từ khóa. Trợ lý trích văn bản đã duyệt và gắn mã tài liệu, mục, phiên bản tới từng phát biểu.
+- Bộ truy xuất lọc tài liệu theo trạng thái duyệt, quyền đọc và môn đã chọn trước khi xếp hạng. Điểm kết hợp BM25, nhóm từ đồng nghĩa Việt–Anh, tiêu đề và độ phủ từ khóa. Với câu hỏi gồm nhiều chủ đề, bộ truy xuất tìm thêm các mục phù hợp với từng chủ đề.
 - Trợ lý học tập dùng mục tiêu và bài tự kiểm tra do tác giả biên soạn trong tài liệu. Bộ định tuyến chọn giữa hỏi đáp, hướng dẫn học và tìm nguồn.
 - Bộ nhớ đệm phản hồi giới hạn 128 mục cho mỗi tiến trình. Khóa tính đến người dùng thử, quyền đọc, học phần, phiên bản kho, câu hỏi và ngữ cảnh liên quan. Việc duyệt bản mới tạo khóa khác.
-- Chế độ mặc định dùng trích xuất xác định. Để bật bước lựa chọn câu bằng mô hình, cấu hình hai biến môi trường phía máy chủ `MODEL_API_KEY` và `MODEL_NAME` cho OpenAI Chat Completions. Khi bật, câu hỏi học thuật và những câu nguồn ứng viên được gửi đến API. Máy chủ chỉ chấp nhận chỉ số câu hợp lệ, lấy lại nguyên văn từ kho và giữ trích dẫn. Khi dịch vụ lỗi hoặc quá thời hạn, máy chủ trả kết quả trích xuất. Mô hình là tùy chọn và không cần khóa API để dùng thử.
+- Khi đã cấu hình khóa, Trợ lý học thuật gửi câu hỏi và tối đa năm đoạn nguồn đến Gemini API. Với câu hỏi tiếp nối như “Cho ví dụ”, trợ lý gửi thêm câu hỏi trước đã dùng để xác định chủ đề. Gemini diễn giải bằng tiếng Việt, tổng hợp từ các nguồn liên quan và gửi kèm bằng chứng cho từng ý. Máy chủ kiểm tra mỗi trích đoạn có xuất hiện nguyên văn trong nguồn tương ứng rồi tự gắn số tham chiếu, tài liệu, mục và phiên bản. Nếu thiếu căn cứ, trợ lý báo chưa đủ nguồn. Nếu dịch vụ lỗi hoặc trích dẫn sai định dạng hay sai nguyên văn, trợ lý dùng kết quả tra cứu cục bộ và thử lại mô hình ở lần hỏi tiếp theo.
 - Trên máy, mỗi phiên trình duyệt có vùng demo riêng và có thể đổi vai trò. Bản Sites riêng tư dùng định danh từ nền tảng cho vùng demo. Thiết lập `TEACHER_PASSWORD` trên máy chủ để bật kho chung và yêu cầu mật khẩu khi chuyển sang giảng viên. Tài khoản mẫu và danh sách học phần được cấu hình sẵn. Để dùng trong cơ sở đào tạo thực, cần nối định danh và phân công học phần của trường.
 - Mẫu này sử dụng kho văn bản tự biên soạn và chỉ mục trong bộ nhớ. Độ trễ với toàn bộ kho của trường, chất lượng OCR và độ chính xác trên câu hỏi thực tế cần đo với chính dữ liệu đó.
 

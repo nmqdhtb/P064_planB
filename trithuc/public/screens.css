@@ -120,6 +120,7 @@
 .sx-citations strong,.sx-citations small { display:block; line-height:1.45; }
 .sx-citations strong { font-weight:550; font-size:.87rem; }
 .sx-citations small { color:var(--sx-muted); font-size:.77rem; }
+.sx-citations q { display:block; margin-top:5px; overflow-wrap:anywhere; font-size:.84rem; line-height:1.5; }
 .sx-citations>button>svg:last-child { margin-left:auto; }
 .sx-thinking { margin-top:15px; color:var(--sx-muted); display:flex; align-items:center; gap:7px; font-size:.88rem; }
 .sx-account-layout { display:grid; grid-template-columns:minmax(220px,.85fr) minmax(0,1.25fr); gap:20px; align-items:start; }

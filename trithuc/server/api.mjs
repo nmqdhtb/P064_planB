@@ -1,6 +1,6 @@
-import {answerQuestion, searchDocuments, visibleDocuments} from '../lib/engine.mjs';
+import {prepareQuestion, searchDocuments, visibleDocuments} from '../lib/engine.mjs';
 import {evaluateLibrary} from '../lib/evaluation.mjs';
-import {refineWithModel} from '../lib/model.mjs';
+import {configuredGeminiModel, generateAcademicAnswer} from '../lib/model.mjs';
 import {ApiError, recordStore, updateRecord} from './store.mjs';
 import {sessionContext, sessionPayload, switchRole} from './session.mjs';
 import {cleanText, documentVersion, libraryState, reviewDocument, reviewList, submitDocument} from './library.mjs';
@@ -52,7 +52,7 @@ function historyItem(conversation) {
   return {id,title,mode,updatedAt,messageCount:messages.length};
 }
 
-async function ask(input, store, context, library, modelEnv) {
+async function ask(input, store, context, library, modelEnv = {}) {
   const question = cleanText(input.question, 'Câu hỏi', 2400);
   const mode = input.mode || 'auto';
   if (!modes.includes(mode)) throw new ApiError(400, 'Trợ lý được chọn không hợp lệ.');
@@ -63,15 +63,24 @@ async function ask(input, store, context, library, modelEnv) {
   if (input.conversationId && !prior) throw new ApiError(404, 'Không tìm thấy cuộc trò chuyện.');
   if (prior?.value.messages.length >= 60) throw new ApiError(400, 'Cuộc trò chuyện đã đủ 60 lượt. Hãy mở cuộc trò chuyện mới.');
   const began = Date.now();
-  const history = prior?.value.messages.slice(-4) || [];
-  const key = JSON.stringify([context.tenant,library.signature,context.viewer.role,context.viewer.courseIds,mode,input.courseId,question.normalize('NFC').trim(),history.map(turn => [turn.question,turn.answer.documents])]);
+  const history = (prior?.value.messages.slice(-4) || []).map(turn => ({question:turn.question}));
+  const modelName = configuredGeminiModel(modelEnv);
+  const key = JSON.stringify([context.personal, library.signature, context.viewer.courseIds, mode, input.courseId, question, history, modelName]);
   let answer = answerCache.get(key);
   const cached = Boolean(answer);
   if (!answer) {
-    answer = await answerQuestion(library.published, context.viewer, {question,mode,courseId: input.courseId,history:history.map(turn => ({role:'user',content:turn.question}))});
-    answer = await refineWithModel(answer, question, modelEnv || {});
-    if (answerCache.size >= 128) answerCache.delete(answerCache.keys().next().value);
-    answerCache.set(key, answer);
+    const prepared = prepareQuestion(library.published, context.viewer, {
+      question, mode, courseId: input.courseId, history, includeSources: Boolean(modelName)
+    });
+    answer = prepared.answer;
+    if (answer.mode === 'academic') {
+      const modelHistory = prepared.contextQuestion ? [{question:prepared.contextQuestion}] : [];
+      answer = await generateAcademicAnswer(answer, question, prepared.sources, modelEnv, modelHistory);
+    }
+    if (!answer.generationFallback || answer.generationFallback === 'not_configured') {
+      if (answerCache.size >= 128) answerCache.delete(answerCache.keys().next().value);
+      answerCache.set(key, answer);
+    }
   }
   const response = {...answer, cached, latencyMs: Date.now() - began};
   const now = new Date().toISOString();

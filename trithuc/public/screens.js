@@ -168,18 +168,25 @@ const examples = {
 };
 function renderAnswer(answer,refIndex) {
   const citations=answer.citations || [];
-  const paragraphs = (answer.text || '').split(/\n\s*\n|\n/).filter(Boolean);
-  function linkedText(raw) {
-    return esc(raw).replace(/\[(\d+)\]/g,(label,index)=>{
-      const source=citations[Number(index)-1];
-      return source ? '<button type="button" class="sx-inline-cite" title="'+esc(source.title+' · '+source.sectionTitle)+'" data-answer="'+refIndex+'" data-cite="'+(Number(index)-1)+'">'+label+'</button>' : label;
-    });
+  function reference(id) {
+    const source = citations[id - 1];
+    if (!source) return '';
+    return '<button type="button" class="sx-inline-cite" title="'+esc(source.title+' · '+source.sectionTitle)+'" data-answer="'+refIndex+'" data-cite="'+(id-1)+'">['+id+']</button>';
   }
-  const answerBody=paragraphs.length ? paragraphs.map(text=>'<p>'+linkedText(text)+'</p>').join('') : (answer.items || []).map(item=>'<p>'+linkedText(item.text)+' '+(item.citationIds || []).map(n=>linkedText('['+n+']')).join(' ')+'</p>').join('');
-  const sourceList=citations.length ? '<div class="sx-citations"><h4>'+sym('link',14)+'Nguồn tham khảo</h4>'+citations.map((source,i)=>'<button type="button" data-answer="'+refIndex+'" data-cite="'+i+'"><b>['+(i+1)+']</b><span><strong>'+esc(source.title)+'</strong><small>'+esc(source.sectionTitle)+(source.version ? ' · Phiên bản '+esc(source.version) : '')+'</small></span>'+sym('chevron',15)+'</button>').join('')+'</div>' : '';
+  const answerBody = answer.items?.length
+    ? answer.items.map(item => '<p>'+[esc(item.text), ...(item.citationIds || []).map(reference)].join(' ')+'</p>').join('')
+    : (answer.text || '').split(/\n+/).filter(Boolean).map(line =>
+      '<p>'+esc(line).replace(/\[(\d+)\]/g,(label,id)=>reference(Number(id)) || label)+'</p>').join('');
+  const sourceList=citations.length ? '<div class="sx-citations"><h4>'+sym('link',14)+'Nguồn tham khảo</h4>'+citations.map((source,i)=>{
+    const excerpt = answer.answerMethod === 'generated' && source.quote
+      ? '<q>'+esc(source.quote)+'</q>' : '';
+    return '<button type="button" data-answer="'+refIndex+'" data-cite="'+i+'"><b>['+(i+1)+']</b><span><strong>'+esc(source.title)+'</strong><small>'+esc(source.sectionTitle)+(source.version ? ' · Phiên bản '+esc(source.version) : '')+'</small>'+excerpt+'</span>'+sym('chevron',15)+'</button>';
+  }).join('')+'</div>' : '';
   let status='';
-  if(answer.status==='guarded') status='<span class="sx-answer-status">'+sym('shield',14)+'Hướng dẫn tự học</span>';
+  if(answer.status==='guarded') status='<span class="sx-answer-status">'+sym('shield',14)+(answer.generationFallback==='provider_blocked' ? 'Gemini đã dừng phản hồi' : 'Hướng dẫn tự học')+'</span>';
   if(answer.status==='insufficient') status='<span class="sx-answer-status">'+sym('search',14)+'Chưa đủ nguồn</span>';
+  if(answer.answerMethod==='generated') status='<span class="sx-answer-status">'+sym('cap',14)+(answer.generationProvider==='gemini' ? 'Gemini tổng hợp từ tài liệu' : 'AI tổng hợp từ tài liệu')+'</span>';
+  if(answer.answerMethod==='extractive') status='<span class="sx-answer-status">'+sym('book',14)+'Trích nguyên văn từ tài liệu</span>';
   return '<div class="sx-answer">'+status+answerBody+sourceList+'</div>';
 }
 async function chat({view,bind,route,params,signal}) {

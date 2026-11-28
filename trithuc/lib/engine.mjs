@@ -163,9 +163,12 @@ function pickMode(mode, q) {
 const insufficientText = 'Tôi chưa tìm thấy đoạn tài liệu đã duyệt đủ để trả lời câu hỏi này. Bạn có thể nêu tên khái niệm hoặc chọn học phần để thu hẹp phạm vi tìm kiếm.';
 
 function paragraph(text, citationIds = []) { return { text, citationIds }; }
-function response(mode, status, items, citations = []) {
+function response(mode, status, items, citations = [], sources = [], contextQuestion) {
   const text = items.map(p => p.text + (p.citationIds.length ? ' ' + p.citationIds.map(n => '[' + n + ']').join(' ') : '')).join('\n\n');
-  return { mode, status, text, items, citations, documents: [...new Set(citations.map(c => c.documentId))] };
+  const documents = [...new Set(citations.map(citation => citation.documentId))];
+  const prepared = {answer: {mode, status, text, items, citations, documents}, sources};
+  if (contextQuestion && sources.length) prepared.contextQuestion = contextQuestion;
+  return prepared;
 }
 function source(row, quote = row.section.text) {
   return { documentId: row.doc.id, sectionId: row.section.id, title: row.doc.title,
@@ -191,7 +194,44 @@ function evidenceExcerpt(text, question) {
   return text.slice(left, nextBreak < 0 ? end : end + nextBreak + 1).trim();
 }
 
-export function answerQuestion(documents, viewer, options = {}) {
+function academicSources(allowed, question, ranked) {
+  // Look up the individual topics of a compound question. A passage about one
+  // topic can be strong evidence even when it covers little of the whole query.
+  const comparing = /\b(?:so sanh|phan biet|khac|doi chieu)\b/.test(normalize(question));
+  const query = question.normalize('NFC').toLowerCase();
+  const compoundQuery = comparing ? query.replace(/\s+(?:so )?(?:với|voi)\s+/gu, ' và ') : query;
+  const parts = compoundQuery.split(/[,;?]|\s+(?:và|va|so với|so voi|cũng như|cung nhu)\s+/u)
+    .map(part => part.trim()).filter(part => contentWords(part).length);
+  const candidates = [];
+  if (ranked.length) candidates.push({row: ranked[0], query: question});
+  if (parts.length > 1 && parts.length <= 4) {
+    const topicMatches = parts.map(part => ({
+      row: rankSections(allowed, part).find(row => row.confident),
+      query: part
+    }));
+    const matches = topicMatches.filter(match => match.row);
+    if (ranked.length || matches.length === parts.length) candidates.push(...matches);
+  }
+  for (const row of ranked.slice(1, 5)) candidates.push({row, query: question});
+
+  const sources = [];
+  for (const {row, query} of candidates) {
+    if (sources.some(s => s.documentId === row.doc.id && s.sectionId === row.section.id)) continue;
+    sources.push(source(row, evidenceExcerpt(row.section.text, query)));
+    if (sources.length === 5) break;
+  }
+  return sources;
+}
+
+function isTopicFollowUp(query) {
+  const remaining = query.replace(/\b(?:vi du|cu the hon|noi ro hon|giai thich (?:them|ro hon|ky hon)|khai niem (?:nay|do))\b/g, ' ');
+  if (remaining === query) return false;
+  // An explicit new subject overrides the conversation even if no source matches it.
+  const topic = remaining.replace(/\b(?:ban co the|duoc khong|them|cu the|minh hoa|nhe|nua|nay|do|hon)\b/g, ' ');
+  return !contentWords(topic).length;
+}
+
+export function prepareQuestion(documents, viewer, options = {}) {
   const question = String(options.question ?? '').trim().slice(0, 3000);
   const query = normalize(question);
   const mode = pickMode(options.mode, query);
@@ -225,20 +265,29 @@ export function answerQuestion(documents, viewer, options = {}) {
     return response(mode, 'answered', rows.map((r, i) => paragraph(r.doc.title + ' · ' + r.section.title, [i + 1])), rows.map(r => source(r, evidenceExcerpt(r.section.text, question))));
   }
 
+  let retrievalQuery = question;
   let ranked = rankSections(allowed, question).filter(row => row.confident);
   const plan = /\b(lo trinh|ke hoach|on tap|on luyen|thu tu hoc)\b/.test(query);
   // Only resolve short, explicit follow-ups against a prior user question.
-  const followUp = /\b(vi du|cu the hon|noi ro hon|giai thich them|khai niem (nay|do))\b/.test(query);
-  if (!ranked[0]?.confident && followUp && contentWords(query).length <= 3 && Array.isArray(options.history)) {
-    const prior = options.history.at(-1);
-    const previousQuestion = prior?.question ?? (prior?.role === 'user' ? prior.content : '');
-    if (typeof previousQuestion === 'string' && previousQuestion && !isAssessmentRequest(normalize(previousQuestion))) {
-      ranked = rankSections(allowed, previousQuestion.slice(0, 1000)).filter(row => row.confident);
+  if (!ranked.length && isTopicFollowUp(query) && Array.isArray(options.history)) {
+    for (const turn of options.history.slice().reverse()) {
+      const previous = turn?.question ?? (turn?.role === 'user' ? turn.content : '');
+      if (typeof previous !== 'string' || !previous.trim()) continue;
+      const priorQuery = normalize(previous);
+      if (isTopicFollowUp(priorQuery)) continue;
+      if (!isAssessmentRequest(priorQuery)) {
+        retrievalQuery = previous.slice(0, 1000);
+        ranked = rankSections(allowed, retrievalQuery).filter(row => row.confident);
+      }
+      break;
     }
   }
-  if (!ranked[0]?.confident) {
+  const sources = mode === 'academic' && options.includeSources !== false
+    ? academicSources(allowed, retrievalQuery, ranked) : [];
+  const contextQuestion = retrievalQuery === question ? undefined : retrievalQuery;
+  if (!ranked.length) {
     if (mode === 'learning' && plan && options.courseId && allowed.length) ranked = allowed.flatMap(indexDocument);
-    else return response(mode, 'insufficient', [paragraph(insufficientText)]);
+    else return response(mode, 'insufficient', [paragraph(insufficientText)], [], sources, contextQuestion);
   }
   if (!ranked.length) return response(mode, 'insufficient', [paragraph(insufficientText)]);
   const top = ranked[0];
@@ -263,5 +312,9 @@ export function answerQuestion(documents, viewer, options = {}) {
       items.push(paragraph('Tự kiểm tra · ' + top.section.exercise, [2]));
     } else items.push(paragraph('Tự kiểm tra · Bạn có thể diễn đạt lại ý chính bằng lời của mình và đối chiếu với đoạn nguồn bên dưới.'));
   }
-  return response(mode, 'answered', items, citations);
+  return response(mode, 'answered', items, citations, sources, contextQuestion);
+}
+
+export function answerQuestion(documents, viewer, options = {}) {
+  return prepareQuestion(documents, viewer, {...options, includeSources: false}).answer;
 }

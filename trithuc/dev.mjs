@@ -8,6 +8,11 @@ import {handleApi} from './server/api.mjs';
 import {assetPath,assetResponse} from './server/assets.mjs';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
+try {
+  process.loadEnvFile(resolve(root, '.env'));
+} catch (error) {
+  if (error.code !== 'ENOENT') throw error;
+}
 const database = openLocalDatabase(process.env.TRITHUC_DB || resolve(root,'.data/workspace.sqlite'));
 const args = process.argv.slice(2);
 const option = (flag,fallback) => args.includes(flag) ? args[args.indexOf(flag)+1] : fallback;
@@ -25,7 +30,7 @@ const server = createServer(async (incoming,outgoing) => {
       });
       result = await handleApi(request,database,{
         teacherPassword:process.env.TEACHER_PASSWORD, remoteAddress:incoming.socket.remoteAddress,
-        modelEnv:{MODEL_API_KEY:process.env.MODEL_API_KEY, MODEL_NAME:process.env.MODEL_NAME}
+        modelEnv:{GEMINI_API_KEY:process.env.GEMINI_API_KEY, GEMINI_MODEL:process.env.GEMINI_MODEL}
       });
     } else if (['GET','HEAD'].includes(method)) {
       const file = assetPath(url.pathname);
