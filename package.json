@@ -7,7 +7,7 @@
     "dev": "node trithuc/dev.mjs",
     "start": "node trithuc/dev.mjs",
     "build": "node trithuc/build.mjs",
-    "test": "node --test trithuc/tests/api.test.mjs",
+    "test": "node --test trithuc/tests/*.test.mjs",
     "eval": "node trithuc/tests/eval.mjs"
   }
 }

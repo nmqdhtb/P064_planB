@@ -1,6 +1,9 @@
 import {prepareQuestion, searchDocuments, visibleDocuments} from '../lib/engine.mjs';
 import {evaluateLibrary} from '../lib/evaluation.mjs';
 import {configuredGeminiModel, generateAcademicAnswer} from '../lib/model.mjs';
+import {createQuiz, publicQuiz, gradeQuiz, buildStudyPlan} from '../lib/quiz.mjs';
+import {explainConcept, sectionContainsConcept} from '../lib/concepts.mjs';
+import {courses} from '../lib/corpus.mjs';
 import {ApiError, recordStore, updateRecord} from './store.mjs';
 import {sessionContext, sessionPayload, switchRole} from './session.mjs';
 import {cleanText, documentVersion, libraryState, reviewDocument, reviewList, submitDocument} from './library.mjs';
@@ -137,6 +140,118 @@ export async function handleApi(request, database, options = {}) {
       return json({conversation:{...existing.value,messages}});
     }
     const library = await libraryState(store,context);
+    if (resource === 'concepts' && id === 'explain' && path.length === 3 && method === 'POST') {
+      const documentId = cleanText(input.documentId,'Mã tài liệu',100);
+      const sectionId = cleanText(input.sectionId,'Mã mục tài liệu',100);
+      const concept = cleanText(input.concept,'Khái niệm',200).normalize('NFC').replace(/\s+/gu,' ');
+      if (input.version !== undefined && (typeof input.version !== 'string' && typeof input.version !== 'number' || !/^[0-9]+(?:\.[0-9]+)*$/.test(String(input.version)))) throw new ApiError(400,'Phiên bản tài liệu không hợp lệ.');
+      const document = documentVersion(library,context.viewer,documentId,input.version);
+      const section = document.sections.find(section => section.id === sectionId);
+      if (!section) throw new ApiError(404,'Không tìm thấy mục tài liệu.');
+      if (!sectionContainsConcept(section,concept)) throw new ApiError(400,'Hãy bôi đen một khái niệm có trong mục tài liệu này.');
+      return json(await explainConcept(document,section,concept,options.modelEnv));
+    }
+    if (resource === 'wrong-answers' && (method === 'GET' && path.length === 2 || method === 'POST' && id === 'retry' && path.length === 3)) {
+      const allowed = new Set(visibleDocuments(library.published,context.viewer).map(doc => doc.id));
+      const scope = `wrong-answers/${context.personal}`;
+      const canRead = item => allowed.has(item.source.documentId) && context.viewer.courseIds.includes(item.courseId);
+      if (method === 'POST') {
+        const {quizId,questionIndex,selectedIndex} = input;
+        if (typeof quizId !== 'string' || !Number.isInteger(questionIndex) || questionIndex<0 || !Number.isInteger(selectedIndex) || selectedIndex<0 || selectedIndex>3) throw new ApiError(400,'Câu hỏi hoặc đáp án không hợp lệ.');
+        const key = `${quizId}:${questionIndex}`;
+        const existing = await store.read(scope,key);
+        if (!existing || !canRead(existing.value)) throw new ApiError(404,'Không tìm thấy câu hỏi đã lưu.');
+        let awarded = false;
+        const item = await updateRecord(store,scope,key,previous => {
+          awarded = !previous.resolved && selectedIndex===previous.correctIndex;
+          return previous.resolved ? previous : {...previous,retrySelectedIndex:selectedIndex,...(awarded ? {resolved:true,resolvedAt:new Date().toISOString()} : {})};
+        });
+        const achievement = (await store.list(scope)).filter(row => row.value.resolved).length;
+        return json({correct:Boolean(item.resolved),awarded,achievement,hint:item.explanation});
+      }
+      const records = await store.list(scope);
+      return json({achievement:records.filter(row => row.value.resolved).length,items:records.map(record => record.value).filter(item => !item.resolved && canRead(item)).sort((a,b) => b.savedAt.localeCompare(a.savedAt))});
+    }
+    if (resource === 'quizzes') {
+      const scope = `quizzes/${context.personal}`;
+      const accessible = visibleDocuments(library.published,context.viewer);
+      const allowed = new Set(accessible.map(doc => doc.id));
+      function checkQuizAccess(quiz) {
+        const sources = [...quiz.questions.map(question => question.source),...(quiz.result?.studyPlan?.steps || []),...(quiz.sourceDocuments || [])];
+        if (!context.viewer.courseIds.includes(quiz.courseId) || sources.some(source => !allowed.has(source.documentId))) throw new ApiError(403, 'Quyền truy cập tài liệu của bộ câu hỏi đã thay đổi. Hãy tạo bộ mới.');
+        if (quiz.result && !quiz.result.studyPlan) quiz.result.studyPlan = buildStudyPlan(quiz,quiz.result,accessible);
+      }
+      if (path.length === 2 && method === 'POST') {
+        const course = courses.find(course => course.id === input.courseId);
+        if (!course || !context.viewer.courseIds.includes(course.id)) throw new ApiError(403, 'Bạn chưa được cấp quyền học phần này.');
+        const count = input.count ?? 5;
+        if (![5,10,15].includes(count)) throw new ApiError(400, 'Chọn 5, 10 hoặc 15 câu hỏi.');
+        let parent = null, focus = null;
+        if (input.reviewOf !== undefined) {
+          if (typeof input.reviewOf !== 'string') throw new ApiError(400, 'Mã bài kiểm tra gốc không hợp lệ.');
+          parent = (await store.read(scope,input.reviewOf))?.value;
+          if (!parent) throw new ApiError(404, 'Không tìm thấy bài kiểm tra gốc.');
+          checkQuizAccess(parent);
+          if (!parent.result || parent.courseId !== course.id) throw new ApiError(400, 'Hãy nộp bài của đúng môn học trước khi kiểm tra lại.');
+          focus = parent.result.studyPlan.targets;
+          if (!focus.length) throw new ApiError(422, 'Các chủ đề cần ôn không còn trong tài liệu hiện hành. Hãy tạo đề toàn môn.');
+        }
+        const courseDocuments = accessible.filter(doc => doc.courseId === course.id);
+        const documentIds = input.documentIds !== undefined ? input.documentIds : parent?.documentIds ?? courseDocuments.map(doc => doc.id);
+        if (!Array.isArray(documentIds) || !documentIds.length || documentIds.length > 100 || documentIds.some(id => typeof id !== 'string') || new Set(documentIds).size !== documentIds.length) throw new ApiError(400, 'Hãy chọn ít nhất một tài liệu để tạo bộ câu hỏi.');
+        if (documentIds.some(id => !courseDocuments.some(doc => doc.id === id))) throw new ApiError(403, 'Tài liệu được chọn không thuộc môn học hoặc bạn không có quyền đọc.');
+        if (parent?.documentIds && (documentIds.length !== parent.documentIds.length || documentIds.some(id => !parent.documentIds.includes(id)))) throw new ApiError(400, 'Bài kiểm tra lại phải sử dụng các tài liệu đã chọn của bài gốc.');
+        const selectedDocuments = courseDocuments.filter(doc => documentIds.includes(doc.id));
+        const generated = await createQuiz(selectedDocuments,count,options.modelEnv,focus);
+        if (!generated) throw new ApiError(422, 'Các tài liệu đã chọn chưa đủ nội dung để tạo trắc nghiệm. Hãy chọn thêm tài liệu; dạng nhận diện khái niệm cần ít nhất 4 mục có tiêu đề khác nhau.');
+        const quiz = {id:crypto.randomUUID(),courseId:course.id,courseName:course.name,requestedCount:count,createdAt:new Date().toISOString(),documentIds,
+          sourceDocuments:selectedDocuments.map(doc => ({documentId:doc.id,title:doc.title,version:doc.version})),...generated,
+          ...(parent ? {reviewOf:parent.id,focusTopics:parent.result.studyPlan.steps.filter(step => focus.some(target => target.documentId === step.documentId && target.sectionId === step.sectionId)).map(step => step.sectionTitle)} : {})};
+        await store.save(scope,quiz.id,0,quiz);
+        return json({quiz:publicQuiz(quiz)},201);
+      }
+      if (path.length === 3 && method === 'GET' || path.length === 4 && ['submit','answer'].includes(action) && method === 'POST') {
+        const record = await store.read(scope,id);
+        if (!record) throw new ApiError(404, 'Không tìm thấy bộ câu hỏi.');
+        const quiz = record.value;
+        checkQuizAccess(quiz);
+        const attemptScope = `quiz-answers/${context.personal}/${quiz.id}`;
+        if (action === 'answer') {
+          const {questionIndex,selectedIndex,round=1} = input;
+          if (!Number.isInteger(questionIndex) || !quiz.questions[questionIndex] || !Number.isInteger(selectedIndex) || selectedIndex<0 || selectedIndex>3 || !Number.isInteger(round) || round<1 || round>10000) throw new ApiError(400,'Câu hỏi hoặc đáp án không hợp lệ.');
+          const attemptId = `${round}:${questionIndex}`;
+          const question = quiz.questions[questionIndex];
+          const attempt = {questionIndex,selectedIndex,round,correct:selectedIndex===question.correctIndex};
+          await store.save(attemptScope,attemptId,0,attempt);
+          const locked = (await store.read(attemptScope,attemptId)).value;
+          if (!locked.correct) {
+            await store.save(`wrong-answers/${context.personal}`,`${quiz.id}:${questionIndex}`,0,{
+              ...question,quizId:quiz.id,questionIndex,courseId:quiz.courseId,courseName:quiz.courseName,
+              selectedIndex:locked.selectedIndex,savedAt:new Date().toISOString()
+            });
+          }
+          const recorded = (await store.list(attemptScope)).map(row => row.value).filter(attempt => attempt.round===1);
+          const correct = recorded.filter(attempt => attempt.correct).length;
+          const progress = {answered:recorded.length,total:quiz.questions.length,correct,wrong:recorded.length-correct,score:Math.round(correct/quiz.questions.length*100)};
+          let result = quiz.result;
+          if (recorded.length===quiz.questions.length && !result) {
+            const answers = quiz.questions.map((_,index) => recorded.find(attempt => attempt.questionIndex===index).selectedIndex);
+            const updated = await updateRecord(store,scope,id,current => current.result ? current : {...current,result:gradeQuiz(current,answers,accessible)});
+            result = updated.result;
+          }
+          return json({answer:{...locked,...(!locked.correct ? {hint:question.explanation,source:question.source} : {})},progress,...(result ? {result} : {})});
+        }
+        const attempts = (await store.list(attemptScope)).map(record => record.value);
+        const checks = attempts.filter(attempt => attempt.round===1).map(attempt => ({...attempt,...(!attempt.correct ? {hint:quiz.questions[attempt.questionIndex].explanation,source:quiz.questions[attempt.questionIndex].source} : {})}));
+        if (method === 'GET') return json({quiz:{...publicQuiz(quiz),answerChecks:checks}});
+        if (quiz.result) return json({result:quiz.result});
+        if (!Array.isArray(input.answers) || input.answers.length !== quiz.questions.length || input.answers.some(answer => !Number.isInteger(answer) || answer < 0 || answer > 3)) throw new ApiError(400, 'Vui lòng chọn một đáp án cho mỗi câu hỏi.');
+        if (checks.some(check => input.answers[check.questionIndex] !== check.selectedIndex)) throw new ApiError(409,'Đáp án đã chọn được khóa. Hãy tải lại trang để tiếp tục.');
+        quiz.result = gradeQuiz(quiz,input.answers,accessible);
+        if (!await store.save(scope,id,record.revision,quiz)) throw new ApiError(409, 'Bài đã được cập nhật. Hãy tải lại trang để xem kết quả.');
+        return json({result:quiz.result});
+      }
+    }
     if (resource === 'evaluation' && path.length === 2 && method === 'GET') {
       const key=JSON.stringify([context.tenant,library.signature]);
       let report=evaluationCache.get(key);

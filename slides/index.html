@@ -1,0 +1,749 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TrueScholar Academic Hub · Giới thiệu Sản phẩm MVP</title>
+  <link rel="icon" href="assets/crest.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Serif:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap">
+  <link rel="stylesheet" href="slides.css?v=ts3">
+</head>
+<body>
+  <div class="deck-viewport">
+    <main id="deck-stage" class="deck-stage" aria-label="Bộ slide giới thiệu TrueScholar Academic Hub">
+
+      <!-- SLIDE 1: COVER -->
+      <section class="slide slide--cover is-active" data-slide="1">
+        <div class="hero-frame">
+          <div class="hero-engraving" aria-hidden="true">
+            <img src="assets/library-engraving.jpg" alt="">
+          </div>
+
+          <div class="cover-brand">
+            <img src="assets/crest.svg" alt="Biểu trưng TrueScholar Academic Hub">
+            <div>
+              <strong>TrueScholar</strong>
+              <small>ACADEMIC HUB · TRUNG TÂM HỖ TRỢ HỌC THUẬT</small>
+            </div>
+          </div>
+
+          <div class="cover-copy">
+            <p class="eyebrow"><span class="bar"></span>GIỚI THIỆU SẢN PHẨM MVP</p>
+            <h1>Kho Tri Thức &amp; Bộ Trợ Lý Học Thuật AI</h1>
+            <p>Giải pháp hỗ trợ hỏi đáp chuyên sâu theo môn, định hướng ôn tập sư phạm và quản trị kho tài liệu chuẩn mực — gắn nguồn nguyên văn từng câu và bảo vệ liêm chính học thuật.</p>
+          </div>
+
+          <div class="cover-pills">
+            <span class="pill"><span class="dot"></span>3 Trợ lý chuyên biệt &amp; Auto-Router</span>
+            <span class="pill sage"><span class="dot"></span>Trích dẫn nguyên văn từng câu</span>
+            <span class="pill"><span class="dot"></span>30/30 Eval đạt 100% (KPI ≥ 80%)</span>
+            <span class="pill gold"><span class="dot"></span>Liêm chính học thuật &amp; HITL</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLIDE 2: PROBLEM & CONSTRAINTS -->
+      <section class="slide" data-slide="2">
+        <header class="slide-head">
+          <p class="eyebrow"><span class="bar"></span>01 · THỰC TRẠNG &amp; BÀI TOÁN</p>
+          <h2 class="slide-title">Điểm nghẽn tại Trung tâm hỗ trợ học thuật</h2>
+          <p class="slide-subtitle">Kho học liệu phong phú nhưng phân tán, đa phiên bản; công cụ AI phổ thông dễ bịa nguồn hoặc làm bài thay người học.</p>
+        </header>
+
+        <div class="slide-body">
+          <div class="problem-layout">
+            <div class="pain-stack">
+              <article class="pain-card">
+                <span class="icon-tile gold" aria-hidden="true">
+                  <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+                </span>
+                <div>
+                  <h3>Kho tài liệu phân tán &amp; đa phiên bản</h3>
+                  <p>Giáo trình, slide bài giảng, đề cương và tài liệu tham khảo nằm rải rác; sinh viên và giảng viên mất nhiều thời gian tìm và đối chiếu đúng phiên bản hiệu lực.</p>
+                </div>
+              </article>
+
+              <article class="pain-card">
+                <span class="icon-tile wine" aria-hidden="true">
+                  <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M12 8v4m0 4h.01"/></svg>
+                </span>
+                <div>
+                  <h3>Rủi ro bịa đặt (Hallucination) &amp; thiếu căn cứ</h3>
+                  <p>Chatbot thông thường trả lời theo kiến thức mở, không bám giáo trình chuẩn của môn học, dễ sai lệch thuật ngữ chuyên ngành hoặc gán nguồn không kiểm chứng.</p>
+                </div>
+              </article>
+
+              <article class="pain-card">
+                <span class="icon-tile sage" aria-hidden="true">
+                  <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                </span>
+                <div>
+                  <h3>Nguy cơ vi phạm liêm chính học thuật</h3>
+                  <p>AI dễ trở thành công cụ giải hộ bài kiểm tra tính điểm thay vì dẫn dắt tư duy, thiếu cơ chế phân quyền theo môn và kiểm duyệt nội dung của giảng viên.</p>
+                </div>
+              </article>
+            </div>
+
+            <aside class="target-box">
+              <div>
+                <div class="target-kpi">
+                  <strong>≥ 80%</strong>
+                  <span>Độ chính xác mục tiêu trên bộ câu hỏi kiểm chứng có nhãn</span>
+                </div>
+                <ul class="constraint-list">
+                  <li>
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m5 12 5 5L20 7"/></svg>
+                    <span><strong>Grounded 100%:</strong> Mọi phát biểu bám sát kho tài liệu đã duyệt, có trích dẫn tới đúng mục &amp; phiên bản.</span>
+                  </li>
+                  <li>
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m5 12 5 5L20 7"/></svg>
+                    <span><strong>Liêm chính học thuật:</strong> Tự động từ chối giải hộ bài tính điểm, chuyển sang hướng dẫn tự học.</span>
+                  </li>
+                  <li>
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m5 12 5 5L20 7"/></svg>
+                    <span><strong>Phân quyền &amp; HITL:</strong> Giới hạn đọc theo vai trò/học phần; giảng viên thẩm định trước khi công bố.</span>
+                  </li>
+                  <li>
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m5 12 5 5L20 7"/></svg>
+                    <span><strong>Kiểm soát chi phí &amp; độ trễ:</strong> Truy xuất cục bộ nhanh, bộ nhớ đệm thông minh theo phiên bản kho.</span>
+                  </li>
+                </ul>
+              </div>
+              <div style="padding-top:12px;border-top:1px solid #dcd5c5;font-size:12px;color:#686357;">
+                Kho mẫu MVP: <strong>12 tài liệu đã duyệt</strong> cho SV (6 học phần) + bản ghi phân quyền &amp; chờ duyệt.
+              </div>
+            </aside>
+          </div>
+        </div>
+
+        <footer class="slide-footer">
+          <span class="footer-brand"><img src="assets/crest.svg" alt=""><strong>TrueScholar</strong> · Academic Hub</span>
+          <span class="footer-num">02 / 12</span>
+        </footer>
+      </section>
+
+      <!-- SLIDE 3: 3-PILLAR SOLUTION & ROUTER -->
+      <section class="slide" data-slide="3">
+        <header class="slide-head">
+          <p class="eyebrow"><span class="bar"></span>02 · GIẢI PHÁP KIẾN TRÚC SẢN PHẨM</p>
+          <h2 class="slide-title">Hệ sinh thái 3 Trợ lý chuyên biệt &amp; Bộ định tuyến thông minh</h2>
+          <p class="slide-subtitle">Thiết kế đồng nhất một không gian học thuật: mỗi nhu cầu học tập đi đúng luồng xử lý và chuẩn mực sư phạm riêng.</p>
+        </header>
+
+        <div class="slide-body">
+          <div class="pillar-grid">
+            <article class="pillar-card">
+              <span class="icon-tile wine" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+              </span>
+              <h3>Trợ lý Học thuật</h3>
+              <p class="lead">Hỏi đáp chuyên sâu theo môn học với bằng chứng đối chiếu nguyên văn từng phát biểu.</p>
+              <ul class="pillar-points">
+                <li>Tổng hợp đa nguồn cho câu hỏi so sánh, phân biệt khái niệm</li>
+                <li>Gắn thẻ tham chiếu <code>[1]</code>, <code>[2]</code> bấm để nhảy tới đúng mục gốc</li>
+                <li>Báo <em>“Chưa đủ nguồn”</em> thay vì suy đoán khi kho thiếu căn cứ</li>
+              </ul>
+              <div class="pillar-tag">Luồng #academic · Accent Rượu vang</div>
+            </article>
+
+            <article class="pillar-card sage">
+              <span class="icon-tile sage" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+              </span>
+              <h3>Trợ lý Học tập</h3>
+              <p class="lead">Giải thích khái niệm trực quan, lập lộ trình ôn tập theo bước kèm câu hỏi tự kiểm tra.</p>
+              <ul class="pillar-points">
+                <li>Sinh lộ trình ôn tập 3 bước có mục tiêu rõ ràng theo tài liệu</li>
+                <li>Đính kèm bài tập <em>Tự kiểm tra</em> do giảng viên biên soạn</li>
+                <li>Hỗ trợ hỏi tiếp nối ngữ cảnh (“Cho ví dụ cụ thể hơn”)</li>
+              </ul>
+              <div class="pillar-tag">Luồng #learning · Accent Xanh xô thơm</div>
+            </article>
+
+            <article class="pillar-card gold">
+              <span class="icon-tile gold" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 21h18M4 10h16M5 6l7-3 7 3M4 10v11m16-11v11M8 14v3m4-3v3m4-3v3"/></svg>
+              </span>
+              <h3>Trung tâm Tri thức</h3>
+              <p class="lead">Kho lưu trữ học liệu đã phê duyệt: tìm kiếm, lọc đa chiều, đọc cấu trúc &amp; lưu cá nhân.</p>
+              <ul class="pillar-points">
+                <li>Tìm kiếm kết hợp BM25, từ đồng nghĩa Việt–Anh và metadata</li>
+                <li>Lọc theo Lĩnh vực, Loại tài liệu, Môn học được cấp quyền</li>
+                <li>Trình đọc có mục lục neo, số phiên bản &amp; đánh dấu lưu</li>
+              </ul>
+              <div class="pillar-tag">Luồng #library · Accent Vàng đồng</div>
+            </article>
+          </div>
+
+          <div class="router-banner">
+            <div class="router-item">
+              <span class="badge wine">Auto-Router</span>
+              <div>
+                <strong>Tự chọn trợ lý thông minh</strong>
+                <span>Phân loại ý định câu hỏi giữa hỏi đáp, lộ trình ôn tập hay tra cứu kho.</span>
+              </div>
+            </div>
+            <div class="router-item">
+              <span class="badge sage">Guardrail</span>
+              <div>
+                <strong>Kiểm soát liêm chính tức thì</strong>
+                <span>Chặn yêu cầu giải hộ bài thi/kiểm tra trước khi gọi mô hình sinh.</span>
+              </div>
+            </div>
+            <div class="router-item">
+              <span class="badge gold">RBAC 2 vai trò</span>
+              <div>
+                <strong>Sinh viên &amp; Giảng viên</strong>
+                <span>Tài liệu chờ duyệt hoặc nội bộ giảng viên được lọc tuyệt đối với SV.</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <footer class="slide-footer">
+          <span class="footer-brand"><img src="assets/crest.svg" alt=""><strong>TrueScholar</strong> · Academic Hub</span>
+          <span class="footer-num">03 / 12</span>
+        </footer>
+      </section>
+
+      <!-- SLIDE 4: LIVE DEMO - OVERVIEW -->
+      <section class="slide" data-slide="4">
+        <header class="slide-head">
+          <p class="eyebrow"><span class="bar"></span>03 · TRẢI NGHIỆM THỰC TẾ TRÊN GIAO DIỆN LOCAL</p>
+          <h2 class="slide-title">Không gian học thuật: Tập trung đọc sâu &amp; tra cứu nhanh</h2>
+        </header>
+
+        <div class="slide-body">
+          <div class="split-62-38">
+            <figure class="browser-frame" title="Nhấp để phóng to ảnh màn hình">
+              <div class="browser-bar">
+                <span class="browser-dot"></span><span class="browser-dot"></span><span class="browser-dot"></span>
+                <span class="browser-url">http://127.0.0.1:3000/#overview</span>
+              </div>
+              <img src="screenshots/01-overview.png?v=ts1" alt="Màn hình Tổng quan TrueScholar Academic Hub tại localhost:3000">
+            </figure>
+
+            <div class="anno-stack">
+              <div class="anno-card wine">
+                <h3>Thẩm mỹ học thuật chuẩn thư viện</h3>
+                <p>Nền giấy ngà ấm <code>#fdfcf9</code>, khung giấy da <code>#f4f1e7</code>, chữ serif Georgia cho tiêu đề và minh họa khắc đồng sách mở – địa cầu giúp người học tập trung cao.</p>
+              </div>
+              <div class="anno-card sage">
+                <h3>Điều hướng một chạm tới 3 công cụ</h3>
+                <p>Thanh tìm kiếm trung tâm cùng 3 thẻ màu phân biệt rõ Trợ lý học thuật, Trợ lý học tập và Trung tâm tri thức, kèm gợi ý chủ đề nhanh.</p>
+              </div>
+              <div class="anno-card gold">
+                <h3>Kệ tài liệu nổi bật &amp; thư viện cá nhân</h3>
+                <p>Lọc theo Giáo trình, Bài giảng, Tham khảo, Đề cương; đánh dấu lưu tài liệu và xem lại lịch sử hội thoại theo từng phiên.</p>
+              </div>
+              <div style="font-size:12px;color:var(--muted);padding:4px 2px;">
+                * Ảnh chụp trực tiếp từ bản chạy local tại <code>127.0.0.1:3000</code> (nhấp ảnh để phóng to).
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <footer class="slide-footer">
+          <span class="footer-brand"><img src="assets/crest.svg" alt=""><strong>TrueScholar</strong> · Academic Hub</span>
+          <span class="footer-num">04 / 12</span>
+        </footer>
+      </section>
+
+      <!-- SLIDE 5: ACADEMIC ASSISTANT & CITATION VERIFICATION -->
+      <section class="slide" data-slide="5">
+        <header class="slide-head">
+          <p class="eyebrow"><span class="bar"></span>04 · TRỢ LÝ HỌC THUẬT &amp; KIỂM CHỨNG NGUYÊN VĂN</p>
+          <h2 class="slide-title">Trả lời có trích dẫn từng câu, kiểm chứng ở phía máy chủ</h2>
+        </header>
+
+        <div class="slide-body">
+          <div class="split-58-42">
+            <figure class="browser-frame" title="Nhấp để phóng to ảnh Trợ lý học thuật">
+              <div class="browser-bar">
+                <span class="browser-dot"></span><span class="browser-dot"></span><span class="browser-dot"></span>
+                <span class="browser-url">http://127.0.0.1:3000/#academic</span>
+              </div>
+              <img src="screenshots/02-academic.png?v=ts1" alt="Trợ lý học thuật trả lời kèm trích dẫn [1] và nguồn tham khảo">
+            </figure>
+
+            <div class="step-stack">
+              <div class="pipe-step">
+                <span class="pipe-num">1</span>
+                <div>
+                  <h4>Lọc quyền truy cập trước khi xếp hạng</h4>
+                  <p>Chỉ lập chỉ mục các tài liệu trạng thái <em>Đã duyệt</em> và nằm trong phạm vi vai trò, môn học người dùng được phép xem.</p>
+                </div>
+              </div>
+              <div class="pipe-step">
+                <span class="pipe-num">2</span>
+                <div>
+                  <h4>Truy xuất lai BM25 + Đồng nghĩa Việt–Anh</h4>
+                  <p>Kết hợp tần suất từ khóa BM25, trọng số tiêu đề, 40+ nhóm khái niệm song ngữ và tách vế cho câu hỏi so sánh đa chủ đề.</p>
+                </div>
+              </div>
+              <div class="pipe-step">
+                <span class="pipe-num">3</span>
+                <div>
+                  <h4>Gemini Structured JSON / Extractive Fallback</h4>
+                  <p>Khi cấu hình <code>GEMINI_API_KEY</code>, mô hình diễn giải bằng JSON schema; khi chưa có khóa hoặc lỗi mạng, hệ thống trích nguyên văn tức thì.</p>
+                </div>
+              </div>
+              <div class="pipe-step">
+                <span class="pipe-num">4</span>
+                <div>
+                  <h4>Kiểm chứng khớp nguyên văn phía máy chủ</h4>
+                  <p>Mọi <code>evidence.quote</code> được kiểm tra có xuất hiện nguyên văn trong nguồn trước khi máy chủ tự gắn <code>[1]</code>, tài liệu, mục và phiên bản.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <footer class="slide-footer">
+          <span class="footer-brand"><img src="assets/crest.svg" alt=""><strong>TrueScholar</strong> · Academic Hub</span>
+          <span class="footer-num">05 / 12</span>
+        </footer>
+      </section>
+
+      <!-- SLIDE 6: LEARNING ASSISTANT & ACADEMIC INTEGRITY -->
+      <section class="slide" data-slide="6">
+        <header class="slide-head">
+          <p class="eyebrow sage"><span class="bar"></span>05 · TRỢ LÝ HỌC TẬP &amp; LIÊM CHÍNH HỌC THUẬT</p>
+          <h2 class="slide-title">Định hướng lộ trình ôn tập — Kiên quyết không làm bài thay</h2>
+        </header>
+
+        <div class="slide-body">
+          <div class="dual-showcase">
+            <article class="showcase-col">
+              <div style="display:flex;align-items:center;justify-content:space-between;">
+                <span class="badge sage">Trợ lý Học tập · #learning</span>
+                <span style="font-size:12px;color:var(--muted);">Lộ trình 3 bước + Tự kiểm tra</span>
+              </div>
+              <figure class="browser-frame" title="Nhấp để phóng to Trợ lý học tập">
+                <div class="browser-bar">
+                  <span class="browser-dot"></span><span class="browser-dot"></span><span class="browser-dot"></span>
+                  <span class="browser-url">/#learning · Lộ trình đại số tuyến tính</span>
+                </div>
+                <img src="screenshots/03-learning.png?v=ts1" alt="Trợ lý học tập gợi ý lộ trình 3 bước">
+              </figure>
+              <p class="showcase-note">Mỗi bước ôn tập dẫn trực tiếp về từng mục đọc chuẩn và nhiệm vụ <strong>Tự kiểm tra</strong> do tác giả biên soạn, giúp sinh viên tự diễn đạt lại kiến thức.</p>
+            </article>
+
+            <article class="showcase-col">
+              <div style="display:flex;align-items:center;justify-content:space-between;">
+                <span class="badge wine">Guardrail Liêm chính</span>
+                <span style="font-size:12px;color:var(--muted);">Chặn trước khi gọi LLM</span>
+              </div>
+              <figure class="browser-frame" title="Nhấp để phóng to Cơ chế liêm chính học thuật">
+                <div class="browser-bar">
+                  <span class="browser-dot"></span><span class="browser-dot"></span><span class="browser-dot"></span>
+                  <span class="browser-url">/#academic · Chặn yêu cầu giải hộ</span>
+                </div>
+                <img src="screenshots/04-integrity.png?v=ts1" alt="Cơ chế chặn bài kiểm tra tính điểm và chuyển sang hướng dẫn tự học">
+              </figure>
+              <p class="showcase-note">Khi phát hiện yêu cầu <em>“Làm hộ bài kiểm tra tính điểm”</em> hoặc xin đáp án đề thi, hệ thống chuyển ngay sang trạng thái <strong>Hướng dẫn tự học</strong>.</p>
+            </article>
+          </div>
+        </div>
+
+        <footer class="slide-footer">
+          <span class="footer-brand"><img src="assets/crest.svg" alt=""><strong>TrueScholar</strong> · Academic Hub</span>
+          <span class="footer-num">06 / 12</span>
+        </footer>
+      </section>
+
+      <!-- SLIDE 7: KNOWLEDGE HUB & INGESTION -->
+      <section class="slide" data-slide="7">
+        <header class="slide-head">
+          <p class="eyebrow gold"><span class="bar"></span>06 · TRUNG TÂM TRI THỨC &amp; PIPELINE NHẬP LIỆU</p>
+          <h2 class="slide-title">Chuẩn hóa kho học liệu đa định dạng &amp; đọc đối chiếu theo mục</h2>
+        </header>
+
+        <div class="slide-body">
+          <div class="split-58-42">
+            <figure class="browser-frame" title="Nhấp để phóng to Trung tâm tri thức">
+              <div class="browser-bar">
+                <span class="browser-dot"></span><span class="browser-dot"></span><span class="browser-dot"></span>
+                <span class="browser-url">http://127.0.0.1:3000/#library</span>
+              </div>
+              <img src="screenshots/05-library.png?v=ts1" alt="Trung tâm tri thức hiển thị 12 tài liệu và bộ lọc">
+            </figure>
+
+            <div>
+              <div class="subject-strip">
+                <div class="subject-mini">
+                  <img src="assets/ai.jpg" alt="Khoa học máy tính">
+                  <span>Khoa học máy tính</span>
+                </div>
+                <div class="subject-mini math">
+                  <img src="assets/math.jpg" alt="Toán học">
+                  <span>Toán học</span>
+                </div>
+                <div class="subject-mini econ">
+                  <img src="assets/economics.jpg" alt="Kinh tế">
+                  <span>Kinh tế học</span>
+                </div>
+              </div>
+
+              <div class="anno-stack">
+                <div class="anno-card gold">
+                  <h3>Tìm kiếm lai &amp; Trình đọc theo mục</h3>
+                  <p>Mỗi tài liệu được chia thành các mục có ID định danh, mục lục cố định (sticky TOC), số phiên bản và hộp <em>Tự kiểm tra</em> để trích dẫn nhảy đúng vị trí.</p>
+                </div>
+                <div class="anno-card sage">
+                  <h3>Pipeline nhập PDF / Slide PPTX / OCR</h3>
+                  <p>Công cụ <span class="code-chip">scripts/import-material.py</span> chuyển từng slide PPTX hoặc trang PDF (Poppler/pypdf) thành mục Markdown giữ nguyên số trang.</p>
+                </div>
+                <div class="anno-card wine">
+                  <h3>OCR song ngữ Việt – Anh cho bản quét</h3>
+                  <p>Tùy chọn <span class="code-chip">--ocr</span> dùng Tesseract <span class="code-chip">vie+eng</span>, hỗ trợ tách trang <span class="code-chip">--pages</span> (tối đa 48 mục / 250 KB mỗi tệp) để giảng viên rà soát trước khi duyệt.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <footer class="slide-footer">
+          <span class="footer-brand"><img src="assets/crest.svg" alt=""><strong>TrueScholar</strong> · Academic Hub</span>
+          <span class="footer-num">07 / 12</span>
+        </footer>
+      </section>
+
+      <!-- SLIDE 8: TEACHER MANAGEMENT, RBAC & HITL -->
+      <section class="slide" data-slide="8">
+        <header class="slide-head">
+          <p class="eyebrow"><span class="bar"></span>07 · QUẢN TRỊ GIẢNG VIÊN, PHÂN QUYỀN &amp; HITL</p>
+          <h2 class="slide-title">Kiểm duyệt nội dung chặt chẽ &amp; phân quyền 3 cấp độ</h2>
+        </header>
+
+        <div class="slide-body">
+          <div class="split-58-42">
+            <figure class="browser-frame" title="Nhấp để phóng to màn hình Quản lý tài liệu">
+              <div class="browser-bar">
+                <span class="browser-dot"></span><span class="browser-dot"></span><span class="browser-dot"></span>
+                <span class="browser-url">http://127.0.0.1:3000/#management</span>
+              </div>
+              <img src="screenshots/06-management-eval.png?v=ts1" alt="Màn hình Quản lý tài liệu của Giảng viên">
+            </figure>
+
+            <div class="anno-stack">
+              <div class="anno-card wine">
+                <h3>Quy trình Human-in-the-Loop (HITL)</h3>
+                <p>Tài liệu nhập mới hoặc bản chỉnh sửa đi vào hàng đợi <strong>Chờ duyệt</strong>. Giảng viên đọc từng mục, ghi nhận xét rồi phê duyệt hoặc từ chối.</p>
+              </div>
+              <div class="anno-card gold">
+                <h3>Quản lý phiên bản an toàn</h3>
+                <p>Tạo phiên bản mới từ tài liệu đã duyệt không làm gián đoạn bản hiện hành đang phục vụ sinh viên cho tới khi bản mới được duyệt.</p>
+              </div>
+              <div class="anno-card sage">
+                <h3>Phân quyền truy cập 3 cấp</h3>
+                <p><strong>Công khai</strong> (mọi người học) · <strong>Theo môn học</strong> (chỉ SV ghi danh, ví dụ <code>EX201</code> bị ẩn với SV ngoài môn) · <strong>Chỉ giảng viên</strong> (rubric nội bộ).</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <footer class="slide-footer">
+          <span class="footer-brand"><img src="assets/crest.svg" alt=""><strong>TrueScholar</strong> · Academic Hub</span>
+          <span class="footer-num">08 / 12</span>
+        </footer>
+      </section>
+
+      <!-- SLIDE 9: TECHNICAL ARCHITECTURE -->
+      <section class="slide" data-slide="9">
+        <header class="slide-head">
+          <p class="eyebrow"><span class="bar"></span>08 · KIẾN TRÚC KỸ THUẬT &amp; TỐI ƯU VẬN HÀNH</p>
+          <h2 class="slide-title">Kiến trúc 4 lớp tinh gọn, đa nền tảng &amp; tối ưu chi phí</h2>
+          <p class="slide-subtitle">Dùng chuẩn Web Fetch API xuyên suốt để chạy đồng nhất trên máy cục bộ (Node.js + SQLite), Docker và Cloudflare Workers + D1.</p>
+        </header>
+
+        <div class="slide-body">
+          <div class="arch-grid">
+            <div class="arch-col">
+              <div class="arch-head">
+                <span>Lớp 1 · Giao diện</span>
+                <h3>Web App SPA</h3>
+              </div>
+              <div class="arch-box">
+                <strong>HTML / CSS / ES Modules</strong>
+                <p>Không phụ thuộc framework nặng, tải nhanh, hỗ trợ desktop &amp; mobile responsive.</p>
+              </div>
+              <div class="arch-box">
+                <strong>3 Giao diện trợ lý + Hub</strong>
+                <p>Tổng quan, Academic Chat, Learning Chat, Knowledge Hub, Reader &amp; Teacher CMS.</p>
+              </div>
+              <div class="arch-box">
+                <strong>Deep-link Trích dẫn</strong>
+                <p>Mỗi tham chiếu <code>[n]</code> mở đúng <code>documentId</code>, <code>sectionId</code> và <code>version</code>.</p>
+              </div>
+            </div>
+
+            <div class="arch-col sage">
+              <div class="arch-head">
+                <span>Lớp 2 · Điều phối &amp; Bảo vệ</span>
+                <h3>Router &amp; Guardrails</h3>
+              </div>
+              <div class="arch-box">
+                <strong>Auto-Router thông minh</strong>
+                <p>Phân luồng tự động câu hỏi về Academic, Learning (lộ trình) hoặc Knowledge Hub.</p>
+              </div>
+              <div class="arch-box">
+                <strong>Guardrail Liêm chính</strong>
+                <p>Bộ lọc biểu thức nhận diện yêu cầu làm hộ/xin đáp án bài thi để từ chối tức thì.</p>
+              </div>
+              <div class="arch-box">
+                <strong>Pre-filter RBAC</strong>
+                <p>Chặn rò rỉ dữ liệu từ tầng truy xuất theo vai trò &amp; danh sách học phần.</p>
+              </div>
+            </div>
+
+            <div class="arch-col gold">
+              <div class="arch-head">
+                <span>Lớp 3 · Truy xuất &amp; Tổng hợp</span>
+                <h3>Hybrid RAG &amp; LLM</h3>
+              </div>
+              <div class="arch-box">
+                <strong>Hybrid Lexical + Concepts</strong>
+                <p>BM25 + chuẩn hóa tiếng Việt + 40+ cụm đồng nghĩa Việt–Anh + tách câu hỏi kép.</p>
+              </div>
+              <div class="arch-box">
+                <strong>Gemini 3.5 Flash-Lite</strong>
+                <p>Ép đầu ra JSON Schema có <code>claims</code> và <code>evidence.quote</code>; fallback trích xuất cục bộ.</p>
+              </div>
+              <div class="arch-box">
+                <strong>Server Verbatim Verifier</strong>
+                <p>Xác thực trích đoạn tồn tại nguyên văn trong nguồn trước khi trả về UI.</p>
+              </div>
+            </div>
+
+            <div class="arch-col">
+              <div class="arch-head">
+                <span>Lớp 4 · Lưu trữ &amp; Hiệu năng</span>
+                <h3>Runtime &amp; Cache</h3>
+              </div>
+              <div class="arch-box">
+                <strong>SQLite / Cloudflare D1</strong>
+                <p>Lưu phiên người dùng, tài liệu nhập mới, lịch sử hội thoại và danh sách đã lưu.</p>
+              </div>
+              <div class="arch-box">
+                <strong>LRU Cache 128 mục</strong>
+                <p>Khóa cache gồm user, quyền đọc, môn, câu hỏi và <em>phiên bản kho</em> — tự vô hiệu hóa khi duyệt bài mới.</p>
+              </div>
+              <div class="arch-box">
+                <strong>Docker &amp; Serverless</strong>
+                <p>Đóng gói <code>Dockerfile</code> cổng 3000 hoặc build Worker <code>dist/server/index.js</code>.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="arch-footer-strip">
+            <span><strong>Pipeline nhập liệu ngoại tuyến:</strong> <code>scripts/import-material.py</code> hỗ trợ PPTX, PDF văn bản (Poppler/pypdf) và PDF quét OCR (<code>vie+eng</code>).</span>
+            <span class="badge sage">Không phụ thuộc npm runtime ngoài</span>
+          </div>
+        </div>
+
+        <footer class="slide-footer">
+          <span class="footer-brand"><img src="assets/crest.svg" alt=""><strong>TrueScholar</strong> · Academic Hub</span>
+          <span class="footer-num">09 / 12</span>
+        </footer>
+      </section>
+
+      <!-- SLIDE 10: QUANTITATIVE EVALUATION & KPI -->
+      <section class="slide" data-slide="10">
+        <header class="slide-head">
+          <p class="eyebrow"><span class="bar"></span>09 · KIỂM CHỨNG ĐỊNH LƯỢNG &amp; ĐẠT CHUẨN KPI</p>
+          <h2 class="slide-title">Kết quả đánh giá trên bộ 30 câu hỏi học thuật có nhãn</h2>
+        </header>
+
+        <div class="slide-body">
+          <div class="kpi-row">
+            <div class="kpi-card highlight">
+              <div class="kpi-val">100%</div>
+              <div class="kpi-meta">
+                <strong>30 / 30 câu đạt chuẩn</strong>
+                <span>Vượt mục tiêu KPI đề ra (≥ 80%) ở chế độ trích xuất trên bộ benchmark nội bộ.</span>
+              </div>
+            </div>
+            <div class="kpi-card sage">
+              <div class="kpi-val">20ms</div>
+              <div class="kpi-meta">
+                <strong>Độ trễ chấm toàn bộ 30 câu</strong>
+                <span>Chỉ mục trong bộ nhớ phản hồi tức thì, chạy trực tiếp ngay trong bảng quản trị giảng viên.</span>
+              </div>
+            </div>
+            <div class="kpi-card gold">
+              <div class="kpi-val">8/8</div>
+              <div class="kpi-meta">
+                <strong>Kiểm tra hành vi &amp; tích hợp</strong>
+                <span>Bao phủ phân quyền, liêm chính, ngoài kho, gợi ý ôn tập, tìm kiếm và tài liệu mới nhập.</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="split-58-42" style="align-items:stretch;">
+            <figure class="browser-frame" style="align-self:center;" title="Nhấp để phóng to kết quả Kiểm tra chất lượng trên giao diện">
+              <div class="browser-bar">
+                <span class="browser-dot"></span><span class="browser-dot"></span><span class="browser-dot"></span>
+                <span class="browser-url">/#management · Bảng kiểm tra chất lượng</span>
+              </div>
+              <img src="screenshots/06b-quality-panel.png?v=ts1" alt="Bảng điểm Chất lượng trả lời 100% (30/30 câu đạt)">
+            </figure>
+
+            <table class="rubric-table" aria-label="4 tiêu chí chấm điểm">
+              <thead>
+                <tr>
+                  <th>Tiêu chí chấm</th>
+                  <th>Yêu cầu đạt chuẩn</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>1. Đúng mục nguồn</strong></td>
+                  <td>Trích dẫn phải trỏ đúng <code>sectionId</code> đã gắn nhãn trong kho tài liệu cho phép.</td>
+                </tr>
+                <tr>
+                  <td><strong>2. Đủ khái niệm nhãn</strong></td>
+                  <td>Nội dung câu trả lời phải chứa đầy đủ các nhóm từ khóa học thuật bắt buộc.</td>
+                </tr>
+                <tr>
+                  <td><strong>3. Khớp nguyên văn</strong></td>
+                  <td>Mọi phát biểu trong <code>items</code> phải được trích từ <code>quote</code> hợp lệ của nguồn.</td>
+                </tr>
+                <tr>
+                  <td><strong>4. Đúng phiên bản kho</strong></td>
+                  <td>Đối chiếu chính xác <code>documentId</code> và <code>version</code> đang hiệu lực với sinh viên.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <footer class="slide-footer">
+          <span class="footer-brand"><img src="assets/crest.svg" alt=""><strong>TrueScholar</strong> · Academic Hub</span>
+          <span class="footer-num">10 / 12</span>
+        </footer>
+      </section>
+
+      <!-- SLIDE 11: REQUIREMENT MAPPING & ROADMAP -->
+      <section class="slide" data-slide="11">
+        <header class="slide-head">
+          <p class="eyebrow"><span class="bar"></span>10 · ĐỐI CHIẾU YÊU CẦU ĐỀ TÀI &amp; LỘ TRÌNH MỞ RỘNG</p>
+          <h2 class="slide-title">Từ MVP đã kiểm chứng tới hệ thống quy mô toàn trường</h2>
+          <p class="slide-subtitle">Đáp ứng trọn vẹn khối yêu cầu cơ bản và sẵn sàng nâng cấp các mô-đun RAG, LangGraph, RAGAS và chuẩn học thuật quốc tế.</p>
+        </header>
+
+        <div class="slide-body">
+          <table class="roadmap-table">
+            <thead>
+              <tr>
+                <th>Hạng mục</th>
+                <th>MVP hiện tại (Đã chạy &amp; kiểm chứng)</th>
+                <th>Lộ trình nâng cao (Production Scale)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>3 Trợ lý &amp; Điều phối</td>
+                <td>Đủ 3 chế độ (Academic, Learning, Hub) + Auto-Router theo ý định &amp; ngữ cảnh nối tiếp.</td>
+                <td>Đa tác tử <strong>LangGraph</strong> kết hợp bộ theo dõi trạng thái năng lực người học xác định.</td>
+              </tr>
+              <tr>
+                <td>Truy xuất &amp; Kho dữ liệu</td>
+                <td>BM25 + nhóm đồng nghĩa Việt–Anh + tách chủ đề kép trên 12 tài liệu / 6 học phần + OCR.</td>
+                <td>Hybrid Search <strong>pgvector / Qdrant</strong> + Cross-Encoder Reranker + Semantic Dedup cho hàng vạn trang.</td>
+              </tr>
+              <tr>
+                <td>Đánh giá &amp; Benchmark</td>
+                <td>30 câu hỏi tiếng Việt có nhãn đạt <strong>100%</strong>; kiểm tra trực tiếp từ UI Giảng viên.</td>
+                <td>Pipeline <strong>RAGAS</strong> (Faithfulness, Answer Relevancy, Context Precision) + tham chiếu <em>EdNet, ASSISTments, OULAD</em>.</td>
+              </tr>
+              <tr>
+                <td>Bảo mật, HITL &amp; Tích hợp</td>
+                <td>2 vai trò (SV/GV), phân quyền 3 cấp, hàng đợi duyệt HITL, Guardrail liêm chính.</td>
+                <td>Tích hợp SSO trường học, chuẩn <strong>LMS LTI 1.3</strong> và ánh xạ khung kỹ năng <strong>ESCO / O*NET</strong>.</td>
+              </tr>
+              <tr>
+                <td>Hạ tầng &amp; Chi phí</td>
+                <td>Web Fetch API + SQLite / D1 + Docker + LRU Cache 128 mục theo phiên bản kho.</td>
+                <td><strong>FastAPI / Next.js</strong> tách dịch vụ, Redis Semantic Cache, giám sát token &amp; độ trễ thời gian thực.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <footer class="slide-footer">
+          <span class="footer-brand"><img src="assets/crest.svg" alt=""><strong>TrueScholar</strong> · Academic Hub</span>
+          <span class="footer-num">11 / 12</span>
+        </footer>
+      </section>
+
+      <!-- SLIDE 12: CLOSING -->
+      <section class="slide slide--cover" data-slide="12">
+        <div class="hero-frame">
+          <div class="hero-engraving" style="width:40%;bottom:54px;" aria-hidden="true">
+            <img src="assets/library-engraving.jpg" alt="">
+          </div>
+
+          <div class="cover-brand">
+            <img src="assets/crest.svg" alt="Biểu trưng TrueScholar Academic Hub">
+            <div>
+              <strong>TrueScholar</strong>
+              <small>ACADEMIC HUB · SẴN SÀNG TRẢI NGHIỆM</small>
+            </div>
+          </div>
+
+          <div class="cover-copy" style="max-width:790px;">
+            <p class="eyebrow"><span class="bar"></span>TỔNG KẾT &amp; DEMO TRỰC TIẾP</p>
+            <h1 style="font-size:44px;">Chuẩn mực sư phạm — Chính xác từng trích dẫn</h1>
+            <p>TrueScholar Academic Hub đưa kho tài liệu phân tán của Trung tâm hỗ trợ học thuật thành một không gian hỏi đáp và tự học tin cậy.</p>
+
+            <div class="closing-grid">
+              <div class="closing-card">
+                <strong>Grounded 100%</strong>
+                <p>Đạt 30/30 câu đánh giá có nhãn, đối chiếu trích đoạn nguyên văn trước khi hiển thị.</p>
+              </div>
+              <div class="closing-card sage">
+                <strong>Bảo vệ Liêm chính</strong>
+                <p>Không giải hộ bài kiểm tra tính điểm; dẫn dắt tự học bằng lộ trình và tự kiểm tra.</p>
+              </div>
+              <div class="closing-card gold">
+                <strong>Quản trị HITL</strong>
+                <p>Giảng viên nhập PDF/PPTX/OCR, duyệt nội dung và quản lý phiên bản ngay trên web.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="cmd-strip">
+            <span>Trải nghiệm ngay:</span>
+            <code>http://127.0.0.1:3000</code>
+            <code>node trithuc/dev.mjs --port 3000</code>
+            <code>node trithuc/tests/eval.mjs</code>
+            <code>docker build -t truescholar .</code>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Minimal Presenter Controls -->
+  <nav class="deck-controls" aria-label="Điều khiển trình chiếu">
+    <button type="button" id="btn-prev" title="Slide trước (←)">◀ Trước</button>
+    <span class="deck-counter" id="deck-counter">01 / 12</span>
+    <button type="button" id="btn-next" title="Slide sau (→)">Sau ▶</button>
+    <span class="deck-sep"></span>
+    <button type="button" id="btn-grid" title="Xem toàn bộ 12 slide (G)" aria-pressed="false">Lưới (G)</button>
+    <button type="button" id="btn-fullscreen" title="Toàn màn hình (F)">Toàn màn</button>
+    <button type="button" id="btn-print" title="In / Xuất PDF 16:9">Xuất PDF</button>
+  </nav>
+
+  <!-- Screenshot Zoom Lightbox -->
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-label="Phóng to ảnh giao diện">
+    <img id="lightbox-img" src="" alt="">
+  </div>
+
+  <script src="slides.js"></script>
+</body>
+</html>

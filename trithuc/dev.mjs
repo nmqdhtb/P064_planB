@@ -48,5 +48,5 @@ const server = createServer(async (incoming,outgoing) => {
     console.error('Local server error:', error.message);
   }
 });
-server.listen(port,host,() => console.log(`Tri Thức: http://${host}:${server.address().port}`));
+server.listen(port,host,() => console.log(`TrueScholar Academic Hub: http://${host}:${server.address().port}`));
 for (const signal of ['SIGTERM','SIGINT']) process.on(signal,() => server.close(() => { database.close(); process.exit(0); }));
