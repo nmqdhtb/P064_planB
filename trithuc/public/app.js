@@ -2,10 +2,10 @@ import { icon } from './icons.js';
 import { configureScreens, renderScreen } from './screens.js';
 
 const state = {user:null, courses:[], documents:[], ids:[]};
-const pageNames = {overview:'Tổng quan',academic:'Trợ lý học thuật',learning:'Trợ lý học tập',library:'Trung tâm tri thức',saved:'Tài liệu đã lưu',history:'Lịch sử hội thoại',account:'Tài khoản',management:'Quản lý tài liệu',document:'Đọc tài liệu'};
+const pageNames = {overview:'Tổng quan',academic:'Trợ lý học thuật',learning:'Trợ lý học tập',library:'Trung tâm tri thức',review:'Ôn tập',history:'Lịch sử hội thoại',account:'Tài khoản',management:'Quản lý tài liệu',document:'Đọc tài liệu'};
 const groups = [
   ['KHÔNG GIAN LÀM VIỆC',[['overview','grid'],['academic','cap'],['learning','learning'],['library','library']]],
-  ['THƯ VIỆN CÁ NHÂN',[['saved','bookmark'],['history','history']]],
+  ['THƯ VIỆN CÁ NHÂN',[['review','learning'],['history','history']]],
 ];
 const featured = ['ai-intro','linear-algebra','microeconomics'];
 const main = document.querySelector('#main');
@@ -69,7 +69,7 @@ function documentCard(doc) {
 function toolsSection() {
   const catalog = [
     ['academic','cap','wine','Trợ lý học thuật','Hỏi đáp chuyên sâu theo môn học với trích dẫn từ tài liệu đã kiểm chứng.','Đặt câu hỏi'],
-    ['learning','learning','sage','Trợ lý học tập','Hiểu rõ khái niệm và xây dựng lộ trình ôn tập phù hợp với bạn.','Bắt đầu học'],
+    ['learning','learning','sage','Trợ lý học tập','Chọn tài liệu, làm trắc nghiệm và lưu câu sai để ôn lại.','Bắt đầu học'],
     ['library','library','gold','Trung tâm tri thức','Tìm kiếm, khám phá và tổng hợp tài liệu trong thư viện học thuật.','Khám phá kho tài liệu'],
   ];
   return '<section class="tool-section" aria-labelledby="tools-title"><div class="section-head"><h2 id="tools-title">Công cụ học thuật</h2></div><div class="tool-grid">'+catalog.map(([route,sym,theme,title,desc,action])=>'<a class="tool-card '+theme+'" href="#'+route+'"><span class="tool-symbol '+theme+'">'+icon(sym,25)+'</span><h3>'+title+'</h3><p>'+desc+'</p><span class="tool-action">'+action+icon('chevron',13)+'</span></a>').join('')+'</div></section>';
@@ -102,7 +102,8 @@ function closeMenu() {
 async function render() {
   if (!ready) return;
   const [route,query] = location.hash.slice(1).split('?');
-  current = Object.hasOwn(pageNames,route)?route:'overview';
+  if (route==='saved') { history.replaceState(history.state,'','#review'+(query?'?'+query:'')); }
+  current = route==='saved' ? 'review' : Object.hasOwn(pageNames,route)?route:'overview';
   closeMenu();
   shell();
   window.scrollTo(0,0);
@@ -163,8 +164,8 @@ main.addEventListener('click',async event=>{
     button.classList.toggle('marked',saved);
     button.title=(saved?'Bỏ lưu ':'Lưu ')+title;
     button.setAttribute('aria-label',button.title);
-    if(current==='saved') await render();
-    toast(saved?'Đã lưu tài liệu vào thư viện cá nhân.':'Đã bỏ lưu tài liệu.');
+    document.dispatchEvent(new CustomEvent('favorites-changed'));
+    toast(saved?'Đã lưu tài liệu trong Trung tâm tri thức.':'Đã bỏ lưu tài liệu.');
   } catch(err) {toast(err.message)} finally { button.disabled=false; }
 });
 configureScreens({api,navigate,documentCard,icon,escapeHtml:esc,refresh,toast,state});

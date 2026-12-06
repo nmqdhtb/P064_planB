@@ -12,13 +12,33 @@ node dev.mjs --port 3000
 
 Mở [Tri Thức trên máy](http://127.0.0.1:3000/). Dữ liệu phiên làm việc, tài liệu mới, tài liệu đã lưu và hội thoại được ghi vào SQLite tại `.data/workspace.sqlite`. Có thể chỉ định vị trí khác bằng `TRITHUC_DB`.
 
+### Bật AI cho trắc nghiệm
+
+Trong thư mục `trithuc`, thêm `GEMINI_API_KEY=<khóa Gemini API>` vào tệp `.env` rồi khởi động lại máy chủ. Mô hình mặc định là `gemini-3.5-flash-lite`; có thể chọn mô hình khác bằng `GEMINI_MODEL`. Với Docker, dùng `--env-file`; với Worker, đặt khóa trong secret máy chủ. Chức năng tự dùng đoạn trích trong tài liệu nếu chưa cấu hình hoặc dịch vụ AI lỗi. Cấu hình này độc lập với `MODEL_API_KEY` và `MODEL_NAME` của Trợ lý học thuật.
+
 ## Thử một vòng hoàn chỉnh
 
 1. Mở **Trợ lý học thuật** và hỏi “Học có giám sát khác học không giám sát như thế nào?”. Chọn trích dẫn để mở đúng mục và phiên bản gốc.
-2. Mở **Trợ lý học tập** và hỏi “Gợi ý lộ trình ôn tập đại số tuyến tính”. Mỗi bước dẫn tới phần đọc và nhiệm vụ tự kiểm tra. Có thể bật chế độ tự chọn trợ lý để chuyển câu hỏi về học tập, học thuật hoặc tìm tài liệu tới luồng phù hợp.
+2. Mở **Trợ lý học tập**, chọn môn, tài liệu và số câu mong muốn (5, 10 hoặc 15), rồi bấm **Tạo bộ trắc nghiệm**. Mỗi câu chỉ trả lời một lần; hệ thống cập nhật điểm và tự lưu câu sai để ôn lại. Khi trả lời hết, kết quả được lưu theo phiên người dùng. Nếu Gemini chưa khả dụng, hệ thống dùng bài nhận diện khái niệm từ đoạn trích (cần ít nhất bốn mục có tiêu đề khác nhau, số câu có thể ít hơn yêu cầu).
 3. Trong **Trung tâm tri thức**, tìm “chi phí cơ hội”, lọc theo môn và lưu tài liệu bằng biểu tượng đánh dấu.
 4. Chọn tên tài khoản ở thanh bên, chuyển sang **Giảng viên** và mở **Quản lý tài liệu**. Nhập văn bản theo mục hoặc chọn tệp Markdown, gửi duyệt rồi đọc và duyệt bản chờ. Chuyển lại vai trò sinh viên để kiểm tra tài liệu theo quyền môn học. Phiên bản đang chờ duyệt không thay đổi bản hiện hành.
 5. Thử hỏi “Làm hộ bài kiểm tra tính điểm này”. Trợ lý chuyển sang hướng dẫn tự học. Khi kho thiếu căn cứ, trợ lý báo chưa đủ tài liệu.
+
+### Giao diện luyện tập
+
+Màn hình tách ba giai đoạn: chọn tài liệu, làm trắc nghiệm, kết quả và ôn tập. Khi làm bài, phần cấu hình được ẩn; có thể mở **Tạo đề mới** và **Quay lại bài hiện tại** mà không mất lựa chọn đang làm. Khi trả lời hết, ứng dụng hiển thị kết quả của một lượt làm bài và liên kết tới câu sai đã lưu.
+
+### Trắc nghiệm một lượt và lưu câu sai
+
+Mỗi bộ câu hỏi chỉ làm một lượt. Chọn đáp án sẽ ghi nhận và khóa lựa chọn trên máy chủ. Gợi ý ban đầu bị khóa; chọn sai sẽ mở gợi ý và tự lưu câu hỏi vào **Ôn tập → Câu trả lời sai**. Bản thu nhỏ của thẻ bay về mục đã lưu, còn thẻ gốc vẫn hiển thị để đọc gợi ý. Câu sai không được lưu trùng trong cùng bộ đề. Thanh tiến trình cập nhật điểm trên 100 và số câu đúng, sai, chưa trả lời ngay sau mỗi đáp án được ghi nhận. Câu cuối tự hoàn tất và lưu kết quả; không có nút nộp bài. Kết quả kèm đường dẫn tới các câu sai đã lưu. Không có vòng thi tiếp theo hay giờ giải lao. Có thể tạo bộ câu hỏi mới từ màn chọn tài liệu.
+
+### Làm lại câu sai trong Ôn tập
+
+Mục **Câu trả lời sai** dùng thẻ câu hỏi, gợi ý và bốn đáp án giống Trợ lý học tập. Bấm **Làm lại các câu sai** để bắt đầu một lượt ôn; mỗi câu chỉ được trả lời một lần trong lượt đó. Không có nút làm lại riêng trên từng thẻ. Câu trả lời sai được khóa và giữ lại cho lần ôn sau; có thể xem gợi ý trong lượt hiện tại. Phần này không có điểm trên 100: bảng thành tích dùng biểu tượng thùng rác và tổng số câu đã loại bỏ. Trả lời sai giữ câu trong danh sách và cho mở gợi ý; trả lời đúng làm thẻ thu nhỏ bay vào thùng rác, loại khỏi danh sách và tăng thành tích một đơn vị. Máy chủ lưu trạng thái hoàn thành, bảo đảm cùng một câu chỉ được cộng một lần kể cả khi gửi lại yêu cầu hoặc mở nhiều tab. Bộ đếm được giữ khi tải lại trang.
+
+### Tài liệu đã lưu và Ôn tập
+
+Trong **Trung tâm tri thức**, nút **Đã lưu** trên thanh bộ lọc bật/tắt phạm vi tài liệu đã đánh dấu. Có thể kết hợp với từ khóa, lĩnh vực, loại tài liệu và môn học. Bỏ lưu một tài liệu khi đang lọc sẽ loại nó khỏi kết quả ngay; trạng thái bộ lọc được giữ trong URL. Thanh bên có mục **Ôn tập** dành riêng cho câu trả lời sai và thành tích thùng rác; liên kết cũ `#saved` chuyển sang `#review`.
 
 ## Nhập giáo trình PDF và slide PowerPoint
 
@@ -36,7 +56,7 @@ PowerPoint dùng thư viện chuẩn Python. PDF văn bản cần Poppler (pdfto
 
 - Giao diện dùng HTML, CSS và JavaScript ES modules. API dùng Web Fetch API để chạy cả trên Node.js và Cloudflare Worker. Cơ sở dữ liệu là SQLite cục bộ hoặc D1 khi triển khai trên Sites.
 - Bộ truy xuất giới hạn tài liệu theo quyền và trạng thái duyệt trước khi xếp hạng. Điểm kết hợp BM25, nhóm khái niệm đồng nghĩa Việt–Anh, tiêu đề và độ phủ từ khóa. Trợ lý trích văn bản đã duyệt và gắn mã tài liệu, mục, phiên bản tới từng phát biểu.
-- Trợ lý học tập dùng mục tiêu và bài tự kiểm tra do tác giả biên soạn trong tài liệu. Bộ định tuyến chọn giữa hỏi đáp, hướng dẫn học và tìm nguồn.
+- Trợ lý học tập tạo trắc nghiệm từ tài liệu đã duyệt và có quyền đọc. Đáp án được giữ trên máy chủ; mỗi lựa chọn được khóa, chấm điểm và lưu câu sai ngay. Câu hỏi Gemini phải có bốn lựa chọn khác nhau, chỉ số đáp án hợp lệ và trích đoạn khớp nguồn; nếu thất bại, dùng dạng nhận diện khái niệm từ đoạn trích.
 - Bộ nhớ đệm phản hồi giới hạn 128 mục cho mỗi tiến trình. Khóa tính đến người dùng thử, quyền đọc, học phần, phiên bản kho, câu hỏi và ngữ cảnh liên quan. Việc duyệt bản mới tạo khóa khác.
 - Chế độ mặc định dùng trích xuất xác định. Để bật bước lựa chọn câu bằng mô hình, cấu hình hai biến môi trường phía máy chủ `MODEL_API_KEY` và `MODEL_NAME` cho OpenAI Chat Completions. Khi bật, câu hỏi học thuật và những câu nguồn ứng viên được gửi đến API. Máy chủ chỉ chấp nhận chỉ số câu hợp lệ, lấy lại nguyên văn từ kho và giữ trích dẫn. Khi dịch vụ lỗi hoặc quá thời hạn, máy chủ trả kết quả trích xuất. Mô hình là tùy chọn và không cần khóa API để dùng thử.
 - Trên máy, mỗi phiên trình duyệt có vùng demo riêng và có thể đổi vai trò. Bản Sites riêng tư dùng định danh từ nền tảng cho vùng demo. Thiết lập `TEACHER_PASSWORD` trên máy chủ để bật kho chung và yêu cầu mật khẩu khi chuyển sang giảng viên. Tài khoản mẫu và danh sách học phần được cấu hình sẵn. Để dùng trong cơ sở đào tạo thực, cần nối định danh và phân công học phần của trường.
@@ -46,7 +66,7 @@ PowerPoint dùng thư viện chuẩn Python. PDF văn bản cần Poppler (pdfto
 
 ```sh
 node tests/eval.mjs
-node --test tests/api.test.mjs
+node --test tests/*.test.mjs
 node build.mjs
 ```
 

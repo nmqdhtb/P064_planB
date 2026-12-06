@@ -1,5 +1,5 @@
 {
   "name":"trithuc-academic-center", "version":"1.0.0", "private":true, "type":"module",
   "engines":{"node":">=22.13.0"},
-  "scripts":{"dev":"node dev.mjs", "start":"node dev.mjs", "build":"node build.mjs", "test":"node --test tests/api.test.mjs", "eval":"node tests/eval.mjs"}
+  "scripts":{"dev":"node dev.mjs", "start":"node dev.mjs", "build":"node build.mjs", "test":"node --test tests/*.test.mjs", "eval":"node tests/eval.mjs"}
 }
