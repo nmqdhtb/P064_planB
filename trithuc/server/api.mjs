@@ -3,6 +3,7 @@ import {evaluateLibrary} from '../lib/evaluation.mjs';
 import {refineWithModel} from '../lib/model.mjs';
 import {createQuiz, publicQuiz, gradeQuiz, buildStudyPlan} from '../lib/quiz.mjs';
 import {courses} from '../lib/corpus.mjs';
+import {explainConcept, sectionContainsConcept} from '../lib/concepts.mjs';
 import {ApiError, recordStore, updateRecord} from './store.mjs';
 import {sessionContext, sessionPayload, switchRole} from './session.mjs';
 import {cleanText, documentVersion, libraryState, reviewDocument, reviewList, submitDocument} from './library.mjs';
@@ -130,6 +131,17 @@ export async function handleApi(request, database, options = {}) {
       return json({conversation:{...existing.value,messages}});
     }
     const library = await libraryState(store,context);
+    if (resource === 'concepts' && id === 'explain' && path.length === 3 && method === 'POST') {
+      const documentId = cleanText(input.documentId,'Mã tài liệu',100);
+      const sectionId = cleanText(input.sectionId,'Mã mục tài liệu',100);
+      const concept = cleanText(input.concept,'Khái niệm',200).normalize('NFC').replace(/\s+/gu,' ');
+      if (input.version !== undefined && (typeof input.version !== 'string' && typeof input.version !== 'number' || !/^[0-9]+(?:\.[0-9]+)*$/.test(String(input.version)))) throw new ApiError(400,'Phiên bản tài liệu không hợp lệ.');
+      const document = documentVersion(library,context.viewer,documentId,input.version);
+      const section = document.sections.find(section => section.id === sectionId);
+      if (!section) throw new ApiError(404,'Không tìm thấy mục tài liệu.');
+      if (!sectionContainsConcept(section,concept)) throw new ApiError(400,'Hãy bôi đen một khái niệm có trong mục tài liệu này.');
+      return json(await explainConcept(document,section,concept,options.modelEnv));
+    }
     if (resource === 'wrong-answers' && (method === 'GET' && path.length === 2 || method === 'POST' && id === 'retry' && path.length === 3)) {
       const allowed = new Set(visibleDocuments(library.published,context.viewer).map(doc => doc.id));
       const scope = `wrong-answers/${context.personal}`;

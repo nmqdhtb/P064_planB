@@ -12,7 +12,7 @@ node dev.mjs --port 3000
 
 Mở [Tri Thức trên máy](http://127.0.0.1:3000/). Dữ liệu phiên làm việc, tài liệu mới, tài liệu đã lưu và hội thoại được ghi vào SQLite tại `.data/workspace.sqlite`. Có thể chỉ định vị trí khác bằng `TRITHUC_DB`.
 
-### Bật AI cho trắc nghiệm
+### Bật AI cho trắc nghiệm và giải thích khái niệm
 
 Trong thư mục `trithuc`, thêm `GEMINI_API_KEY=<khóa Gemini API>` vào tệp `.env` rồi khởi động lại máy chủ. Mô hình mặc định là `gemini-3.5-flash-lite`; có thể chọn mô hình khác bằng `GEMINI_MODEL`. Với Docker, dùng `--env-file`; với Worker, đặt khóa trong secret máy chủ. Chức năng tự dùng đoạn trích trong tài liệu nếu chưa cấu hình hoặc dịch vụ AI lỗi. Cấu hình này độc lập với `MODEL_API_KEY` và `MODEL_NAME` của Trợ lý học thuật.
 
@@ -27,6 +27,12 @@ Trong thư mục `trithuc`, thêm `GEMINI_API_KEY=<khóa Gemini API>` vào tệp
 ### Giao diện luyện tập
 
 Màn hình tách ba giai đoạn: chọn tài liệu, làm trắc nghiệm, kết quả và ôn tập. Khi làm bài, phần cấu hình được ẩn; có thể mở **Tạo đề mới** và **Quay lại bài hiện tại** mà không mất lựa chọn đang làm. Khi trả lời hết, ứng dụng hiển thị kết quả của một lượt làm bài và liên kết tới câu sai đã lưu.
+
+### Giải thích khái niệm khi đọc
+
+Trong **Trợ lý học tập**, chọn môn rồi bấm **Đọc tài liệu** cạnh tài liệu muốn học. Bôi đen một từ hoặc cụm từ trong một mục tài liệu để hiện nút **Giải thích khái niệm**. Bấm nút để mở hộp thoại: Gemini giải thích bằng 2–3 câu ngắn, dựa trên đúng mục và phiên bản đang đọc. Chức năng cũng có trong trình đọc mở từ **Trung tâm tri thức**. Dùng nút đóng hoặc phím Escape để tiếp tục đọc.
+
+Chức năng dùng cùng cấu hình `GEMINI_API_KEY` và `GEMINI_MODEL` với trắc nghiệm. Nếu chưa có khóa, dịch vụ lỗi hoặc phản hồi thiếu căn cứ, hộp thoại ghi rõ **Trích nguyên văn từ tài liệu**. API chỉ nhận khái niệm tối đa 200 ký tự có trong mục nguồn, tự lấy ngữ cảnh trên máy chủ và kiểm tra quyền đọc trước khi gửi đến AI.
 
 ### Trắc nghiệm một lượt và lưu câu sai
 
