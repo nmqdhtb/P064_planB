@@ -53,7 +53,7 @@ export default {
     if (url.pathname.startsWith('/api/')) {
       return ${api}.handleApi(request,env.DB,{
         hosted:true,teacherPassword:env.TEACHER_PASSWORD,
-        modelEnv:{MODEL_API_KEY:env.MODEL_API_KEY,MODEL_NAME:env.MODEL_NAME,GEMINI_API_KEY:env.GEMINI_API_KEY,GEMINI_MODEL:env.GEMINI_MODEL}
+        modelEnv:{TRITHUC_PROTOTYPE:true}
       });
     }
     const file = ${assetHelpers}.assetPath(url.pathname);

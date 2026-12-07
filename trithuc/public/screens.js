@@ -2,10 +2,12 @@ import {icon} from './icons.js';
 import {mountSavedQuestions} from './saved-questions.js';
 import {hintControl,mountAnswerCards} from './answer-cards.js';
 import {mountConceptExplainer} from './concept-explainer.js';
+import {mountRevisionMaterials} from './revision-materials.js';
 
 let app;
 let active;
-const learningReturns = new Map();
+const quizReturns = new Map();
+const studyReturns = new Map();
 
 const esc = value => String(value ?? '').replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
 const glyphNames={papers:'file',person:'user',stack:'layers',close:'x',conversation:'message',filter:'settings'};
@@ -40,6 +42,12 @@ const actionOf = (target, selector = '[data-sx]') => target instanceof Element ?
 const api = (path, options) => app.api(path, options);
 const post = (path,body) => api(path, {method:'POST',body});
 const go = (route, params = {}) => app.navigate(route, params);
+function reviewAddress(params = {}, tab) {
+  const query = new URLSearchParams(params);
+  query.delete('tab');
+  if (tab) query.set('tab',tab);
+  return '#review'+(query.size ? '?'+query : '');
+}
 function courseOptions(courses, selected = '', prompt = 'Tất cả môn học') {
   return (prompt ? option('',prompt,selected) : '') + courses.map(course => option(course.id,course.name,selected)).join('');
 }
@@ -56,7 +64,7 @@ export async function renderScreen(root,route,params = {}) {
   view.className = 'sx-view sx-' + route;
   root.replaceChildren(view);
   const bind = (element,event,handler) => element.addEventListener(event,handler,{signal:events.signal});
-  const show = {library,review:reviewQuestions,academic:chat,learning:learningQuiz,document:reader,account,management,history};
+  const show = {library,review,academic:chat,learning,document:reader,account,management,history};
   if (!show[route]) return false;
   view.innerHTML = '<p class="sx-loading" role="status">Đang tải…</p>';
   try {
@@ -121,19 +129,133 @@ async function library({view,bind,params,signal}) {
   await update();
 }
 
-async function reviewQuestions({view}) {
+async function learning({view,bind,params,signal}) {
+  const [session,{documents}] = await Promise.all([currentState(),api('/documents')]);
+  if (signal.aborted) return;
+  const courses = session.courses.filter(course => session.user.role === 'teacher' || session.user.courseIds.includes(course.id));
+  const userKey = session.user.id+':'+session.user.role;
+  const remembered = studyReturns.get(params.studyReturnId);
+  const previous = remembered?.userKey===userKey ? remembered : null;
+  const initialCourse = previous?.courseId ?? params.courseId;
+  const selectedCourse = courses.some(course => course.id === initialCourse) ? initialCourse : '';
+  view.classList.add('sx-learning-theme');
+  view.innerHTML = heading('Trợ lý học tập','Lên lộ trình ôn theo thời gian của bạn, từ đúng những tài liệu bạn chọn.')
+    + '<form class="sx-panel sx-revision-setup"><div class="sx-revision-intro"><span class="sx-quiz-eyebrow">LỘ TRÌNH ÔN TẬP · BẢN MẪU</span><h2>Bạn muốn ôn trong bao lâu?</h2><p>Chọn môn, tài liệu và số ngày để xem lộ trình minh họa với kiến thức trọng tâm và hoạt động tự luyện mỗi ngày.</p></div>'
+    + '<label class="sx-field">Môn học<select name="courseId" required>'+courseOptions(courses,selectedCourse,'Chọn môn học')+'</select></label>'
+    + '<fieldset class="sx-quiz-documents"><legend>Chọn tài liệu</legend><div class="sx-quiz-doc-tools"><button type="button" data-study-all>Chọn tất cả</button><button type="button" data-study-none>Bỏ chọn</button></div><div class="sx-quiz-doc-list"></div><p class="sx-revision-selection" aria-live="polite"></p></fieldset>'
+    + '<fieldset class="sx-revision-duration"><legend>Số ngày ôn</legend><div class="sx-day-options">'+[1,3,7,14,'custom'].map(value => '<label><input type="radio" name="duration" value="'+value+'"'+(value===7?' checked':'')+'><span>'+(value==='custom'?'Số khác':value+' ngày')+'</span></label>').join('')+'</div><label class="sx-field sx-custom-days" hidden>Số ngày muốn ôn<input type="number" name="customDays" min="1" max="90" step="1" inputmode="numeric" placeholder="Nhập từ 1 đến 90" disabled required><small>Từ 1 đến 90 ngày.</small></label></fieldset>'
+    + '<p class="sx-concept-hint">'+sym('sparkles',17)+'<span>Bạn vẫn có thể mở tài liệu và bôi đen khái niệm để được giải thích trước khi lên lộ trình.</span></p><div class="sx-revision-error" role="alert"></div><div class="sx-revision-submit"><button type="submit" class="sx-btn sx-primary" disabled>'+sym('sparkles',18)+'Tạo lộ trình ôn</button><p class="sx-revision-status" role="status" aria-live="polite">Bộ tài liệu mới sẽ được lưu trong Tài liệu ôn bên dưới.</p></div></form><section class="sx-revision-materials"></section>';
+  const setup = view.querySelector('.sx-revision-setup');
+  const select = setup.elements.courseId;
+  const list = setup.querySelector('.sx-quiz-doc-list');
+  const createButton = setup.querySelector('[type="submit"]');
+  const errors = setup.querySelector('.sx-revision-error');
+  const status = setup.querySelector('.sx-revision-status');
+  const selectedIds = () => [...list.querySelectorAll('input:checked')].map(input => input.value);
+  let busy = false, ready = false;
+  bind(setup,'submit',event => event.preventDefault());
+  if (previous) {
+    setup.elements.duration.value = previous.duration;
+    setup.elements.customDays.value = previous.customDays;
+  }
+  function renderDocuments(ids = null) {
+    const courseId = select.value;
+    const available = documents.filter(doc => doc.courseId === courseId);
+    list.innerHTML = available.length ? available.map(doc => '<div class="sx-quiz-doc-row"><label class="sx-quiz-doc-choice"><input type="checkbox" name="documentIds" value="'+esc(doc.id)+'"'+(!ids || ids.includes(doc.id)?' checked':'')+'><span><strong>'+esc(doc.title)+'</strong><small>'+esc(doc.type)+' · '+Number(doc.sectionCount || 0)+' mục</small></span></label><a class="sx-quiz-read" data-study-read href="#document?'+esc(new URLSearchParams({id:doc.id,from:'learning',courseId}))+'" aria-label="Đọc tài liệu '+esc(doc.title)+'">'+sym('book',16)+'Đọc tài liệu</a></div>').join('') : '<p>'+(courseId?'Môn học này chưa có tài liệu được phê duyệt.':'Chọn môn học để xem tài liệu.')+'</p>';
+  }
+  function updateSetup() {
+    const custom = setup.elements.duration.value==='custom';
+    setup.querySelector('.sx-custom-days').hidden = !custom;
+    setup.querySelectorAll('input,select,button').forEach(control => { control.disabled=busy; });
+    setup.elements.customDays.disabled = busy || !custom;
+    const dayCount = Number(custom ? setup.elements.customDays.value : setup.elements.duration.value);
+    const count = selectedIds().length;
+    createButton.disabled = !ready || busy || !select.value || !count || count>24 || !Number.isInteger(dayCount) || dayCount<1 || dayCount>90;
+    setup.querySelector('.sx-revision-selection').textContent = select.value ? 'Đã chọn '+count+'/'+documents.filter(doc => doc.courseId===select.value).length+' tài liệu.'+(count>24?' Mỗi lộ trình dùng tối đa 24 tài liệu.':'') : '';
+    setup.setAttribute('aria-busy',String(busy));
+  }
+  bind(select,'change',() => {
+    renderDocuments(); updateSetup();
+    const query = new URLSearchParams(location.hash.split('?')[1]);
+    query.delete('studyReturnId');
+    if (select.value) query.set('courseId',select.value); else query.delete('courseId');
+    window.history.replaceState(window.history.state,'','#learning'+(query.size?'?'+query:''));
+  });
+  bind(setup,'change',updateSetup);
+  bind(setup.elements.customDays,'input',updateSetup);
+  bind(setup,'click',event => {
+    const all = actionOf(event.target,'[data-study-all]');
+    if (!all && !actionOf(event.target,'[data-study-none]')) return;
+    list.querySelectorAll('input').forEach(input => { input.checked=Boolean(all); });
+    updateSetup();
+  });
+  bind(view,'click',event => {
+    const link = actionOf(event.target,'a[href^="#document?"]');
+    if (!link || event.button!==0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    const studyReturnId = crypto.randomUUID();
+    studyReturns.set(studyReturnId,{userKey,courseId:select.value,documentIds:selectedIds(),duration:setup.elements.duration.value,customDays:setup.elements.customDays.value});
+    if (studyReturns.size>20) studyReturns.delete(studyReturns.keys().next().value);
+    const materialId = new URLSearchParams(location.hash.split('?')[1]).get('materialId');
+    const back = {courseId:select.value,studyReturnId,...(materialId?{materialId}:{})};
+    window.history.replaceState(window.history.state,'','#learning?'+new URLSearchParams(back));
+    const address = new URLSearchParams(link.hash.split('?')[1]);
+    go('document',{...Object.fromEntries(address),...back});
+  });
+  renderDocuments(previous?.documentIds);
+  updateSetup();
+  const materials = await mountRevisionMaterials(view.querySelector('.sx-revision-materials'),{api,signal,materialId:params.materialId});
+  if (signal.aborted) return;
+  ready = true; updateSetup();
+  bind(setup,'submit',async event => {
+    event.preventDefault();
+    if (busy || !setup.reportValidity()) return;
+    errors.innerHTML = '';
+    busy=true; updateSetup();
+    createButton.innerHTML = sym('sparkles',18)+'Đang tạo lộ trình…';
+    status.textContent = 'Đang chuẩn bị lộ trình mẫu và tài liệu ôn theo ngày…';
+    try {
+      const {material} = await post('/revision-materials',{courseId:select.value,documentIds:selectedIds(),dayCount:Number(setup.elements.duration.value==='custom' ? setup.elements.customDays.value : setup.elements.duration.value)});
+      if (signal.aborted) return;
+      await materials.add(material);
+      status.textContent = 'Đã lưu bộ tài liệu ôn '+material.dayCount+' ngày bên dưới.';
+      app.toast('Đã tạo và lưu tài liệu ôn.');
+    } catch (err) {
+      if (!signal.aborted) { errors.innerHTML=errorBox(err); status.textContent='Chưa tạo được tài liệu ôn. Các lựa chọn của bạn vẫn được giữ lại.'; }
+    } finally {
+      if (!signal.aborted) { busy=false; createButton.innerHTML=sym('sparkles',18)+'Tạo lộ trình ôn'; updateSetup(); }
+    }
+  });
+}
+
+async function review(context) {
+  const {view,params,signal} = context;
+  const wrong = params.tab === 'wrong';
+  view.classList.add('sx-learning-theme');
+  view.innerHTML = heading('Ôn tập','Tạo bài trắc nghiệm từ tài liệu hoặc luyện lại các câu trả lời sai.')
+    + '<nav class="sx-review-tabs" aria-label="Nội dung ôn tập"><a data-review-practice href="'+esc(reviewAddress(params))+'"'+(!wrong ? ' aria-current="page"' : '')+'>'+sym('learning',18)+'Tạo trắc nghiệm</a><a data-review-wrong href="'+esc(reviewAddress(params,'wrong'))+'"'+(wrong ? ' aria-current="page"' : '')+'>'+sym('refresh',18)+'Câu trả lời sai</a></nav><section class="sx-review-content"></section>';
+  const panel = view.querySelector('.sx-review-content');
+  function updateAddress(next) {
+    const address = reviewAddress(next);
+    window.history.replaceState(window.history.state,'',address);
+    view.querySelector('[data-review-practice]').href = address;
+    view.querySelector('[data-review-wrong]').href = reviewAddress(next,'wrong');
+  }
+  if (!wrong) return practiceQuiz({...context,view:panel,updateAddress,wrongTab:view.querySelector('[data-review-wrong]')});
   const {items,achievement} = await api('/wrong-answers');
-  view.classList.add('sx-saved');
-  view.innerHTML = heading('Ôn tập','Luyện lại các câu trả lời sai và theo dõi số câu đã loại bỏ.')+'<section class="sx-saved-wrong"></section>';
-  mountSavedQuestions(view.querySelector('.sx-saved-wrong'),{items,achievement,api});
+  if (signal.aborted) return;
+  panel.classList.add('sx-saved','sx-saved-wrong');
+  mountSavedQuestions(panel,{items,achievement,api});
 }
 
 async function reader({view,bind,params,signal}) {
   const [{document:doc},{ids}] = await Promise.all([api('/documents/'+encodeURIComponent(params.id)+(params.version ? '?version='+encodeURIComponent(params.version) : '')),api('/favorites')]);
   if (signal.aborted) return;
   let marked = ids.includes(doc.id);
+  const returnRoute = ['learning','review'].includes(params.from) ? params.from : 'library';
+  const returnLabel = {learning:'Trợ lý học tập',review:'Ôn tập',library:'Kho tài liệu'}[returnRoute];
   const markButton = ()=>button('mark',marked ? 'Đã lưu' : 'Lưu tài liệu',marked ? 'check' : 'bookmark');
-  view.innerHTML = '<div class="sx-reader-top">'+button(params.from==='learning'?'learning':'library',params.from==='learning'?'Trợ lý học tập':'Kho tài liệu',params.from==='learning'?'learning':'book')+'<span class="sx-mark-wrap">'+markButton()+'</span></div>'
+  view.innerHTML = '<div class="sx-reader-top">'+button(returnRoute,returnLabel,returnRoute==='library'?'book':'learning')+'<span class="sx-mark-wrap">'+markButton()+'</span></div>'
     + '<article class="sx-reader"><div class="sx-reader-intro"><span class="sx-type">'+esc(doc.type)+'</span><h1>'+esc(doc.title)+'</h1><div class="sx-meta">'+esc(doc.subject)+'<i>·</i>'+esc(doc.author)+'<i>·</i>Phiên bản '+esc(doc.version)+'</div><p>'+esc(doc.summary)+'</p><p class="sx-concept-hint">'+sym('sparkles',17)+'<span>Bôi đen một từ hoặc cụm từ trong nội dung, rồi chọn <strong>Giải thích khái niệm</strong>.</span></p></div>'
     + '<div class="sx-reader-layout"><aside class="sx-contents"><h2>Trong tài liệu</h2>'+doc.sections.map((section,i)=>'<button type="button" data-section-index="'+i+'">'+esc(section.title)+'</button>').join('')+'</aside><div>'
     + doc.sections.map((section,i)=>'<section class="sx-doc-section" data-concept-section="'+esc(section.id)+'" id="sx-part-'+i+'" tabindex="-1"><h2>'+esc(section.title)+'</h2><div class="sx-prose">'+esc(section.text)+'</div>'+(section.exercise ? '<div class="sx-exercise"><strong>Tự kiểm tra</strong><p>'+esc(section.exercise)+'</p></div>' : '')+'</section>').join('')
@@ -150,8 +272,7 @@ async function reader({view,bind,params,signal}) {
     const toc = actionOf(event.target,'[data-section-index]');
     if (toc) return jump(toc.dataset.sectionIndex);
     const btn = actionOf(event.target);
-    if (btn?.dataset.sx==='learning') return go('learning',{courseId:params.courseId || doc.courseId,...(params.quizId ? {quizId:params.quizId} : {}),...(params.returnId ? {returnId:params.returnId} : {})});
-    if (btn?.dataset.sx==='library') return go('library');
+    if (btn?.dataset.sx===returnRoute) return go(returnRoute,returnRoute==='library' ? {} : {courseId:params.courseId || doc.courseId,...(params.quizId ? {quizId:params.quizId} : {}),...(params.returnId ? {returnId:params.returnId} : {}),...(params.studyReturnId ? {studyReturnId:params.studyReturnId} : {}),...(params.materialId ? {materialId:params.materialId} : {})});
     if (btn?.dataset.sx!=='mark') return;
     btn.disabled=true;
     try {
@@ -178,20 +299,20 @@ async function history({view,bind}) {
   });
 }
 
-async function learningQuiz({view,bind,params,signal}) {
+async function practiceQuiz({view,bind,params,signal,updateAddress,wrongTab}) {
   const [session,{documents}] = await Promise.all([currentState(),api('/documents')]);
+  if (signal.aborted) return;
   const courses = session.courses.filter(course => session.user.role === 'teacher' || session.user.courseIds.includes(course.id));
   const userKey = session.user.id+':'+session.user.role;
-  const remembered = learningReturns.get(params.returnId);
+  const remembered = quizReturns.get(params.returnId);
   const returnState = remembered?.userKey===userKey ? remembered : null;
   const resumeQuizId = returnState ? returnState.quizId : params.quizId;
   let quiz = null, result = null, busy = false;
   let configuring = true;
   const initialCourse = returnState?.courseId ?? params.courseId;
   let selectedCourse = courses.some(course => course.id === initialCourse) ? initialCourse : '';
-  view.classList.add('sx-learning-theme');
-  view.innerHTML = heading('Trợ lý học tập','Đọc tài liệu, bôi đen khái niệm để được AI giải thích hoặc làm trắc nghiệm để ôn lại.')
-    + '<nav class="sx-learning-flow" aria-label="Các bước luyện tập"></nav><div class="sx-learning-tools"><button type="button" class="sx-btn" data-learning-config>Tạo đề mới</button><button type="button" class="sx-btn" data-learning-return hidden>Quay lại bài hiện tại</button></div>'
+  view.classList.add('sx-practice');
+  view.innerHTML = '<nav class="sx-practice-flow" aria-label="Các bước luyện tập"></nav><div class="sx-practice-tools"><button type="button" class="sx-btn" data-quiz-config>Tạo đề mới</button><button type="button" class="sx-btn" data-quiz-return hidden>Quay lại bài hiện tại</button></div>'
     + '<div class="sx-quiz-layout"><aside class="sx-quiz-config"><span class="sx-quiz-eyebrow">ÔN TẬP THEO MÔN</span><h2>Bạn muốn ôn phần nào?</h2><p>Chọn môn, tài liệu và số câu để bắt đầu bài luyện.</p>'
     + '<form class="sx-quiz-setup"><label>Môn học<select name="courseId" required>'+courseOptions(courses,selectedCourse,'Chọn môn học')+'</select></label><p class="sx-quiz-materials" aria-live="polite"></p><fieldset class="sx-quiz-documents"><legend>Chọn tài liệu</legend><div class="sx-quiz-doc-tools"><button type="button" data-docs-all>Chọn tất cả</button><button type="button" data-docs-none>Bỏ chọn</button></div><div class="sx-quiz-doc-list"></div></fieldset><label>Số câu mong muốn<select name="count">'+[5,10,15].map(count => option(count,count+' câu',5)).join('')+'</select></label><button type="submit" class="sx-btn sx-primary">'+sym('learning',18)+'Tạo bộ trắc nghiệm</button></form><p class="sx-quiz-help">Mỗi câu chỉ trả lời một lần. Chọn sai sẽ mở gợi ý và lưu câu hỏi để ôn lại.</p></aside><section class="sx-quiz-main" aria-label="Bài trắc nghiệm"><div class="sx-quiz-error" role="alert"></div><div class="sx-quiz-content"></div></section></div>';
   const setup = view.querySelector('.sx-quiz-setup');
@@ -201,30 +322,43 @@ async function learningQuiz({view,bind,params,signal}) {
   const documentList = setup.querySelector('.sx-quiz-doc-list');
   const createButton = setup.querySelector('button[type="submit"]');
   const selectedDocumentIds = () => [...documentList.querySelectorAll('input:checked')].map(input => input.value);
+  function rememberSetup() {
+    const returnId = crypto.randomUUID();
+    quizReturns.set(returnId,{userKey,courseId:setup.elements.courseId.value,documentIds:selectedDocumentIds(),count:Number(setup.elements.count.value),configuring,quizId:quiz?.id || null});
+    if (quizReturns.size>20) quizReturns.delete(quizReturns.keys().next().value);
+    return {courseId:setup.elements.courseId.value,returnId,...(quiz ? {quizId:quiz.id} : {})};
+  }
+  bind(wrongTab,'click',event => {
+    if (event.button!==0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    const next = rememberSetup();
+    updateAddress(next);
+    go('review',{...next,tab:'wrong'});
+  });
   function updateLayout() {
     view.classList.toggle('sx-is-configuring',configuring);
     view.classList.toggle('sx-has-quiz',Boolean(quiz));
     view.querySelector('.sx-quiz-config').hidden = !configuring;
     content.hidden = configuring;
     const phase = configuring ? 0 : result ? 2 : 1;
-    view.querySelector('.sx-learning-flow').innerHTML = ['Chọn tài liệu','Làm trắc nghiệm','Kết quả'].map((label,index) => '<span'+(index===phase ? ' aria-current="step"' : '')+' class="'+(index<phase?'is-done':'')+'"><b>'+(index<phase?'✓':index+1)+'</b>'+label+'</span>').join('');
-    view.querySelector('[data-learning-config]').hidden = configuring;
-    view.querySelector('[data-learning-return]').hidden = !configuring || !quiz;
+    view.querySelector('.sx-practice-flow').innerHTML = ['Chọn tài liệu','Làm trắc nghiệm','Kết quả'].map((label,index) => '<span'+(index===phase ? ' aria-current="step"' : '')+' class="'+(index<phase?'is-done':'')+'"><b>'+(index<phase?'✓':index+1)+'</b>'+label+'</span>').join('');
+    view.querySelector('[data-quiz-config]').hidden = configuring;
+    view.querySelector('[data-quiz-return]').hidden = !configuring || !quiz;
   }
-  bind(view.querySelector('[data-learning-config]'),'click',() => { configuring = true; updateLayout(); });
-  bind(view.querySelector('[data-learning-return]'),'click',() => { configuring = false; updateLayout(); });
+  bind(view.querySelector('[data-quiz-config]'),'click',() => { configuring = true; updateLayout(); });
+  bind(view.querySelector('[data-quiz-return]'),'click',() => { configuring = false; updateLayout(); });
   function readingLink(doc,version) {
-    return '#document?'+new URLSearchParams({id:doc.documentId || doc.id,from:'learning',courseId:doc.courseId || selectedCourse,...(quiz ? {quizId:quiz.id} : {}),...(version ? {version} : {})});
+    return '#document?'+new URLSearchParams({id:doc.documentId || doc.id,from:'review',courseId:doc.courseId || selectedCourse,...(quiz ? {quizId:quiz.id} : {}),...(version ? {version} : {})});
   }
   function renderDocuments(ids = null) {
     const available = documents.filter(doc => doc.courseId === setup.elements.courseId.value);
-    documentList.innerHTML = available.length ? available.map(doc => '<div class="sx-quiz-doc-row"><label class="sx-quiz-doc-choice"><input type="checkbox" name="documentIds" value="'+esc(doc.id)+'"'+(!ids || ids.includes(doc.id) ? ' checked' : '')+'><span><strong>'+esc(doc.title)+'</strong><small>'+esc(doc.type)+' · '+Number(doc.sectionCount || 0)+' mục</small></span></label><a class="sx-quiz-read" data-learning-read href="'+esc(readingLink(doc))+'" aria-label="Đọc tài liệu '+esc(doc.title)+'">'+sym('book',16)+'Đọc tài liệu</a></div>').join('') : '<p>'+(setup.elements.courseId.value ? 'Chưa có tài liệu đã duyệt cho môn này.' : 'Chọn môn học để xem tài liệu.')+'</p>';
+    documentList.innerHTML = available.length ? available.map(doc => '<div class="sx-quiz-doc-row"><label class="sx-quiz-doc-choice"><input type="checkbox" name="documentIds" value="'+esc(doc.id)+'"'+(!ids || ids.includes(doc.id) ? ' checked' : '')+'><span><strong>'+esc(doc.title)+'</strong><small>'+esc(doc.type)+' · '+Number(doc.sectionCount || 0)+' mục</small></span></label><a class="sx-quiz-read" data-quiz-read href="'+esc(readingLink(doc))+'" aria-label="Đọc tài liệu '+esc(doc.title)+'">'+sym('book',16)+'Đọc tài liệu</a></div>').join('') : '<p>'+(setup.elements.courseId.value ? 'Chưa có tài liệu đã duyệt cho môn này.' : 'Chọn môn học để xem tài liệu.')+'</p>';
   }
   function updateSetup() {
     selectedCourse = setup.elements.courseId.value;
     const count = documents.filter(doc => doc.courseId === selectedCourse).length;
     materials.textContent = selectedCourse ? 'Đã chọn '+selectedDocumentIds().length+'/'+count+' tài liệu đã duyệt.' : 'Chọn môn để xem phạm vi tài liệu.';
-    view.querySelectorAll('[data-learning-config],[data-learning-return]').forEach(button => { button.disabled = busy; });
+    view.querySelectorAll('[data-quiz-config],[data-quiz-return]').forEach(button => { button.disabled = busy; });
     createButton.disabled = busy || !selectedCourse || !selectedDocumentIds().length;
     setup.querySelectorAll('.sx-quiz-documents input,.sx-quiz-documents button').forEach(control => { control.disabled = busy; });
   }
@@ -240,7 +374,7 @@ async function learningQuiz({view,bind,params,signal}) {
   }
   function resultMarkup() {
     const wrong = result.total-result.correct;
-    return '<section class="sx-single-result" aria-label="Kết quả bài luyện"><div role="status"><h3>Đã hoàn thành bài luyện</h3><p>Đúng '+result.correct+'/'+result.total+' câu · '+wrong+' câu cần ôn lại.</p></div><p>'+(wrong ? 'Các câu trả lời sai đã được lưu trong bộ sưu tập của bạn.' : 'Bạn đã trả lời đúng tất cả câu hỏi trong bài này.')+'</p><div class="sx-study-actions"><a class="sx-btn sx-primary" href="#review">Ôn lại câu trả lời sai</a><button type="button" class="sx-btn" data-quiz-new>Tạo bài luyện mới</button></div></section>';
+    return '<section class="sx-single-result" aria-label="Kết quả bài luyện"><div role="status"><h3>Đã hoàn thành bài luyện</h3><p>Đúng '+result.correct+'/'+result.total+' câu · '+wrong+' câu cần ôn lại.</p></div><p>'+(wrong ? 'Các câu trả lời sai đã được lưu trong bộ sưu tập của bạn.' : 'Bạn đã trả lời đúng tất cả câu hỏi trong bài này.')+'</p><div class="sx-study-actions"><a class="sx-btn sx-primary" href="'+esc(reviewAddress({quizId:quiz.id,courseId:quiz.courseId},'wrong'))+'">Ôn lại câu trả lời sai</a><button type="button" class="sx-btn" data-quiz-new>Tạo bài luyện mới</button></div></section>';
   }
   function liveProgressMarkup() {
     const checks=quiz.answerChecks || [];
@@ -269,7 +403,7 @@ async function learningQuiz({view,bind,params,signal}) {
     const questions = result ? result.reviews : quiz.questions;
     const answered = result ? questions.length : (quiz.answerChecks || []).length;
     content.innerHTML = '<header class="sx-quiz-title"><span class="sx-quiz-eyebrow">'+(result?'KẾT QUẢ BÀI LUYỆN':'BÀI TRẮC NGHIỆM')+'</span><h2>'+esc(quiz.courseName)+'</h2><p>'+questions.length+' câu · '+(quiz.method === 'generated'?'Câu hỏi tổng hợp từ tài liệu':'Nhận diện khái niệm từ đoạn trích')+'</p></header>'
-      + (quiz.sourceDocuments?.length ? '<details class="sx-quiz-sources"><summary>'+quiz.sourceDocuments.length+' tài liệu trong bài này</summary><p>'+quiz.sourceDocuments.map(doc => '<a data-learning-read href="'+esc(readingLink(doc,doc.version))+'">'+esc(doc.title)+'</a>').join(' · ')+'</p></details>' : '')
+      + (quiz.sourceDocuments?.length ? '<details class="sx-quiz-sources"><summary>'+quiz.sourceDocuments.length+' tài liệu trong bài này</summary><p>'+quiz.sourceDocuments.map(doc => '<a data-quiz-read href="'+esc(readingLink(doc,doc.version))+'">'+esc(doc.title)+'</a>').join(' · ')+'</p></details>' : '')
       + (quiz.reviewOf ? '<details class="sx-quiz-sources"><summary>Bài kiểm tra lại · '+(quiz.focusTopics || []).length+' chủ đề</summary><p>'+esc((quiz.focusTopics || []).join(', '))+'. Điểm phản ánh các chủ đề này, không phải toàn môn.</p></details>' : '')
       + (quiz.questions.length < quiz.requestedCount ? '<p class="sx-quiz-notice">Tài liệu hiện có phù hợp để tạo '+quiz.questions.length+' câu khác nhau trong bộ này.</p>' : '')
       + '<div class="sx-quiz-progress" data-live-progress>'+liveProgressMarkup()+'</div><div data-live-result>'+(result ? resultMarkup() : '')+'</div>'
@@ -303,7 +437,7 @@ async function learningQuiz({view,bind,params,signal}) {
       setup.elements.courseId.value = quiz.courseId;
       renderDocuments(quiz.documentIds);
       result = null;
-      window.history.replaceState(window.history.state,'','#learning?quizId='+encodeURIComponent(quiz.id)+'&courseId='+encodeURIComponent(quiz.courseId));
+      updateAddress({quizId:quiz.id,courseId:quiz.courseId});
       drawQuiz();
     } catch (err) {
       if (!signal.aborted) { configuring = !quiz; updateLayout(); errors.innerHTML = errorBox(err); content.innerHTML = previous; if (quiz) connectCards(); }
@@ -317,16 +451,13 @@ async function learningQuiz({view,bind,params,signal}) {
     if (event.target.closest('[data-quiz-new]')) { configuring = true; updateLayout(); }
   });
   bind(view,'click',event => {
-    const link = actionOf(event.target,'[data-learning-read]');
+    const link = actionOf(event.target,'[data-quiz-read]');
     if (!link || event.button!==0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
-    const returnId = crypto.randomUUID();
-    learningReturns.set(returnId,{userKey,courseId:setup.elements.courseId.value,documentIds:selectedDocumentIds(),count:Number(setup.elements.count.value),configuring,quizId:quiz?.id || null});
-    if (learningReturns.size>20) learningReturns.delete(learningReturns.keys().next().value);
-    const backAddress = new URLSearchParams({courseId:setup.elements.courseId.value,returnId,...(quiz ? {quizId:quiz.id} : {})});
-    window.history.replaceState(window.history.state,'','#learning?'+backAddress);
+    const next = rememberSetup();
+    updateAddress(next);
     const address = new URLSearchParams(link.hash.slice(link.hash.indexOf('?')+1));
-    address.set('returnId',returnId);
+    address.set('returnId',next.returnId);
     go('document',Object.fromEntries(address));
   });
   renderDocuments();

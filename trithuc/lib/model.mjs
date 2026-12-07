@@ -1,5 +1,6 @@
 // A model may select source sentences. Only the server's original text can reach the reader.
 export async function refineWithModel(answer, question, env = {}) {
+  if (env.TRITHUC_PROTOTYPE === true) return answer.status === 'answered' ? {...answer,answerMethod:'extractive'} : answer;
   if (!env.MODEL_API_KEY || !env.MODEL_NAME || answer.status !== 'answered' || answer.mode !== 'academic') return answer;
   const candidates = answer.items
     .filter(item => item.citationIds.length === 1 && answer.citations[item.citationIds[0]-1]?.quote.includes(item.text))

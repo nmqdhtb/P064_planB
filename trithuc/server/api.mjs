@@ -2,6 +2,7 @@ import {answerQuestion, searchDocuments, visibleDocuments} from '../lib/engine.m
 import {evaluateLibrary} from '../lib/evaluation.mjs';
 import {refineWithModel} from '../lib/model.mjs';
 import {createQuiz, publicQuiz, gradeQuiz, buildStudyPlan} from '../lib/quiz.mjs';
+import {createRevisionMaterial} from '../lib/revision-material.mjs';
 import {courses} from '../lib/corpus.mjs';
 import {explainConcept, sectionContainsConcept} from '../lib/concepts.mjs';
 import {ApiError, recordStore, updateRecord} from './store.mjs';
@@ -131,6 +132,47 @@ export async function handleApi(request, database, options = {}) {
       return json({conversation:{...existing.value,messages}});
     }
     const library = await libraryState(store,context);
+    if (resource === 'revision-materials') {
+      const scope = `revision-materials/${context.personal}`;
+      function canReadMaterial(material, currentLibrary = library) {
+        if (!context.viewer.courseIds.includes(material.courseId)) return false;
+        return material.sourceDocuments.every(source => {
+          try { documentVersion(currentLibrary,context.viewer,source.documentId,source.version); return true; }
+          catch { return false; }
+        });
+      }
+      if (path.length === 2 && method === 'GET') {
+        const rows = await store.list(scope);
+        return json({items:rows.map(row => row.value).filter(material => canReadMaterial(material)).sort((a,b) => b.createdAt.localeCompare(a.createdAt)).map(material => {
+          const {days,...summary} = material;
+          return summary;
+        })});
+      }
+      if (path.length === 3 && method === 'GET') {
+        const existing = await store.read(scope,id);
+        if (!existing) throw new ApiError(404,'Không tìm thấy tài liệu ôn.');
+        if (!canReadMaterial(existing.value)) throw new ApiError(403,'Quyền truy cập nguồn của tài liệu ôn đã thay đổi. Hãy tạo bộ mới từ tài liệu hiện có.');
+        return json({material:existing.value});
+      }
+      if (path.length === 2 && method === 'POST') {
+        const course = courses.find(course => course.id === input.courseId);
+        if (!course || !context.viewer.courseIds.includes(course.id)) throw new ApiError(403,'Bạn chưa được cấp quyền học phần này.');
+        const {documentIds,dayCount} = input;
+        if (!Number.isInteger(dayCount) || dayCount<1 || dayCount>90) throw new ApiError(400,'Số ngày ôn cần là số nguyên từ 1 đến 90.');
+        if (!Array.isArray(documentIds) || !documentIds.length || documentIds.length>24 || documentIds.some(id => typeof id!=='string' || !id.trim()) || new Set(documentIds).size!==documentIds.length) throw new ApiError(400,'Hãy chọn từ 1 đến 24 tài liệu để tạo lộ trình ôn.');
+        const available = visibleDocuments(library.published,context.viewer).filter(doc => doc.courseId===course.id);
+        if (documentIds.some(id => !available.some(doc => doc.id===id))) throw new ApiError(403,'Tài liệu được chọn không thuộc môn học hoặc bạn không có quyền đọc.');
+        const selected = available.filter(doc => documentIds.includes(doc.id));
+        const generated = await createRevisionMaterial(selected,dayCount,options.modelEnv);
+        if (!generated) throw new ApiError(422,'Tài liệu đã chọn chưa có đủ nội dung để tạo lộ trình ôn.');
+        const material = {id:crypto.randomUUID(),title:`Lộ trình ôn ${course.name} · ${dayCount} ngày`,courseId:course.id,courseName:course.name,dayCount,documentIds,
+          sourceDocuments:selected.map(doc => ({documentId:doc.id,title:doc.title,version:doc.version})),createdAt:new Date().toISOString(),...generated};
+        // Recheck sources after generation, which may take long enough for a teacher to change access.
+        if (!canReadMaterial(material,await libraryState(store,context))) throw new ApiError(403,'Quyền truy cập tài liệu vừa thay đổi. Hãy chọn lại nguồn và tạo lộ trình mới.');
+        if (!await store.save(scope,material.id,0,material)) throw new ApiError(409,'Chưa lưu được tài liệu ôn. Vui lòng thử lại.');
+        return json({material},201);
+      }
+    }
     if (resource === 'concepts' && id === 'explain' && path.length === 3 && method === 'POST') {
       const documentId = cleanText(input.documentId,'Mã tài liệu',100);
       const sectionId = cleanText(input.sectionId,'Mã mục tài liệu',100);

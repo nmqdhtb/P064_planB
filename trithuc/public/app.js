@@ -47,8 +47,10 @@ function toast(message) {
 }
 function shell() {
   const sections = state.user?.role==='teacher' ? [...groups,['GIẢNG VIÊN',[['management','folder']]]] : groups;
+  const readerFrom = new URLSearchParams(location.hash.split('?')[1]).get('from');
+  const readerSection = ['learning','review'].includes(readerFrom) ? readerFrom : 'library';
   document.querySelector('#navigation').innerHTML = sections.map(([label,rows]) => '<div class="nav-group"><p>'+label+'</p>'+rows.map(([route,symbol]) => {
-    const selected = current === route || (current === 'document' && route === 'library');
+    const selected = current === route || (current === 'document' && route === readerSection);
     return '<a href="'+urlFor(route)+'" class="nav-item'+(selected?' current':'')+'"'+(selected?' aria-current="page"':'')+'>'+icon(symbol,19)+'<span>'+pageNames[route]+'</span></a>';
   }).join('')+'</div>').join('');
   if (state.user) {
@@ -59,17 +61,17 @@ function shell() {
   document.querySelector('#current-page').textContent=pageNames[current] || pageNames.overview;
   document.title=(pageNames[current] || pageNames.overview)+' · Tri Thức';
 }
-function documentCard(doc) {
+function documentCard(doc,{from,courseId}={}) {
   const kind = doc.subject==='Khoa học máy tính'?'ai':doc.subject==='Toán học'?'math':doc.subject==='Kinh tế'?'economics':'library-engraving';
   const saved = state.ids.includes(doc.id);
-  const href = urlFor('document',{id:doc.id});
+  const href = urlFor('document',{id:doc.id,from,courseId});
   const markLabel = (saved?'Bỏ lưu ':'Lưu ')+doc.title;
   return '<article class="doc-card '+kind+'"><div class="doc-art"><a class="art-link" href="'+esc(href)+'" aria-label="Đọc '+esc(doc.title)+'"><img src="/assets/'+kind+'.jpg" alt="" loading="lazy"></a><span class="doc-kind">'+icon(doc.type==='Bài giảng'?'slides':'file',13)+esc(doc.type)+'</span><button type="button" class="bookmark-button'+(saved?' marked':'')+'" data-bookmark="'+esc(doc.id)+'" aria-pressed="'+saved+'" aria-label="'+esc(markLabel)+'" title="'+esc(markLabel)+'">'+icon('bookmark',17)+'</button></div><div class="doc-info"><span class="doc-subject">'+esc(doc.subject)+'</span><h3><a href="'+esc(href)+'">'+esc(doc.title)+'</a></h3><div class="doc-meta">'+icon('file',14)+'<span>'+Number(doc.sectionCount ?? doc.sections?.length ?? 0)+' mục</span><i></i><span>'+esc(doc.courseId)+'</span></div></div></article>';
 }
 function toolsSection() {
   const catalog = [
     ['academic','cap','wine','Trợ lý học thuật','Hỏi đáp chuyên sâu theo môn học với trích dẫn từ tài liệu đã kiểm chứng.','Đặt câu hỏi'],
-    ['learning','learning','sage','Trợ lý học tập','Chọn tài liệu, làm trắc nghiệm và lưu câu sai để ôn lại.','Bắt đầu học'],
+    ['learning','learning','sage','Trợ lý học tập','Chọn tài liệu, lên lộ trình ôn theo ngày và lưu bộ kiến thức trọng tâm.','Bắt đầu học'],
     ['library','library','gold','Trung tâm tri thức','Tìm kiếm, khám phá và tổng hợp tài liệu trong thư viện học thuật.','Khám phá kho tài liệu'],
   ];
   return '<section class="tool-section" aria-labelledby="tools-title"><div class="section-head"><h2 id="tools-title">Công cụ học thuật</h2></div><div class="tool-grid">'+catalog.map(([route,sym,theme,title,desc,action])=>'<a class="tool-card '+theme+'" href="#'+route+'"><span class="tool-symbol '+theme+'">'+icon(sym,25)+'</span><h3>'+title+'</h3><p>'+desc+'</p><span class="tool-action">'+action+icon('chevron',13)+'</span></a>').join('')+'</div></section>';
@@ -79,7 +81,7 @@ function shelf() {
   const types=['',...new Set(docs.map(d=>d.type))];
   if (!types.includes(docType)) docType='';
   const filtered=docs.filter(d=>!docType||d.type===docType).slice(0,3);
-  return '<div class="section-head"><h2 id="shelf-title">Tài liệu nổi bật</h2><a class="library-link" href="#library">Xem tất cả '+icon('chevron',14)+'</a></div><div class="topic-filters" aria-label="Lọc tài liệu nổi bật">'+types.map(t=>'<button type="button" data-type="'+esc(t)+'" aria-pressed="'+(t===docType)+'">'+esc(t==='Tài liệu tham khảo'?'Tham khảo':t||'Tất cả')+'</button>').join('')+'</div><div class="doc-grid">'+filtered.map(documentCard).join('')+'</div>';
+  return '<div class="section-head"><h2 id="shelf-title">Tài liệu nổi bật</h2><a class="library-link" href="#library">Xem tất cả '+icon('chevron',14)+'</a></div><div class="topic-filters" aria-label="Lọc tài liệu nổi bật">'+types.map(t=>'<button type="button" data-type="'+esc(t)+'" aria-pressed="'+(t===docType)+'">'+esc(t==='Tài liệu tham khảo'?'Tham khảo':t||'Tất cả')+'</button>').join('')+'</div><div class="doc-grid">'+filtered.map(doc=>documentCard(doc)).join('')+'</div>';
 }
 function overview() {
   main.innerHTML = '<section class="hero" aria-labelledby="page-heading"><div class="hero-art" aria-hidden="true"><img src="/assets/library-engraving.jpg" alt="" fetchpriority="high"></div><div class="hero-copy"><p class="eyebrow"><span></span>TRUNG TÂM HỖ TRỢ HỌC THUẬT</p><h1 id="page-heading">Không gian học thuật</h1><p class="hero-desc">Tra cứu tài liệu, khám phá tri thức và học tập cùng trợ lý AI.</p><form id="hero-search" class="hero-search" role="search">'+icon('search',20)+'<input name="q" aria-label="Tìm kiếm tài liệu, môn học hoặc chủ đề" placeholder="Tìm tài liệu, môn học hoặc chủ đề…" autocomplete="off"><button type="submit">Tìm kiếm</button></form><div class="suggestions"><span>Gợi ý</span>'+['Trí tuệ nhân tạo','Đại số tuyến tính','Kinh tế vi mô'].map((s,i)=>'<a href="'+esc(urlFor('library',{query:i===2?'Kinh tế học vi mô':s}))+'">'+s+'</a>').join('')+'</div></div></section>'+toolsSection()+'<section class="shelf-section" id="shelf" aria-labelledby="shelf-title">'+shelf()+'</section>';
@@ -101,14 +103,23 @@ function closeMenu() {
 }
 async function render() {
   if (!ready) return;
-  const [route,query] = location.hash.slice(1).split('?');
-  if (route==='saved') { history.replaceState(history.state,'','#review'+(query?'?'+query:'')); }
-  current = route==='saved' ? 'review' : Object.hasOwn(pageNames,route)?route:'overview';
+  let [route,query] = location.hash.slice(1).split('?');
+  const params = new URLSearchParams(query);
+  let redirected = false;
+  if (route==='saved') {
+    route='review'; params.set('tab','wrong'); redirected=true;
+  } else if (route==='learning' && (params.has('quizId') || params.has('returnId'))) {
+    route='review'; redirected=true;
+  } else if (route==='document' && params.get('from')==='learning' && (params.has('quizId') || params.has('returnId'))) {
+    params.set('from','review'); redirected=true;
+  }
+  if (redirected) history.replaceState(history.state,'',urlFor(route,Object.fromEntries(params)));
+  current = Object.hasOwn(pageNames,route)?route:'overview';
   closeMenu();
   shell();
   window.scrollTo(0,0);
   if (current === 'overview') overview();
-  else await renderScreen(main,current,Object.fromEntries(new URLSearchParams(query)));
+  else await renderScreen(main,current,Object.fromEntries(params));
 }
 async function boot() {
   try { await refresh(); ready=true; await render(); }

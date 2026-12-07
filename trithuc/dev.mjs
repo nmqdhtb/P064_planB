@@ -30,7 +30,7 @@ const server = createServer(async (incoming,outgoing) => {
       });
       result = await handleApi(request,database,{
         teacherPassword:process.env.TEACHER_PASSWORD, remoteAddress:incoming.socket.remoteAddress,
-        modelEnv:{MODEL_API_KEY:process.env.MODEL_API_KEY, MODEL_NAME:process.env.MODEL_NAME, GEMINI_API_KEY:process.env.GEMINI_API_KEY, GEMINI_MODEL:process.env.GEMINI_MODEL}
+        modelEnv:{TRITHUC_PROTOTYPE:true}
       });
     } else if (['GET','HEAD'].includes(method)) {
       const file = assetPath(url.pathname);
