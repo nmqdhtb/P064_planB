@@ -1,6 +1,6 @@
 import {icon} from './icons.js';
 
-export function mountConceptExplainer(view,{doc,api,signal}) {
+export function mountConceptExplainer(view,{doc,api,signal,requestExplanation,stopOnHashChange = true}) {
   if (signal.aborted) return;
   const events = new AbortController();
   const listen = (target,type,handler,options={}) => target.addEventListener(type,handler,{...options,signal:events.signal});
@@ -65,7 +65,7 @@ export function mountConceptExplainer(view,{doc,api,signal}) {
     hide();
     title.textContent = choice.concept;
     footer.textContent = doc.title+' · '+doc.sections.find(section=>section.id===choice.sectionId).title+' · Phiên bản '+doc.version;
-    body.innerHTML = '<p class="sx-concept-loading" role="status">Đang nhờ AI giải thích ngắn gọn…</p>';
+    body.innerHTML = '<p class="sx-concept-loading" role="status">Đang chuẩn bị giải thích…</p>';
     body.setAttribute('aria-busy','true');
     dialog.showModal();
     await load(choice);
@@ -76,11 +76,13 @@ export function mountConceptExplainer(view,{doc,api,signal}) {
     request = pending;
     body.setAttribute('aria-busy','true');
     try {
-      const result = await api('/concepts/explain',{method:'POST',body:{documentId:doc.id,sectionId:choice.sectionId,version:doc.version,concept:choice.concept},signal:pending.signal});
+      const result = await (requestExplanation
+        ? requestExplanation({sectionId:choice.sectionId,concept:choice.concept,signal:pending.signal})
+        : api('/concepts/explain',{method:'POST',body:{documentId:doc.id,sectionId:choice.sectionId,version:doc.version,concept:choice.concept},signal:pending.signal}));
       if (pending.signal.aborted || !dialog.open || events.signal.aborted || request!==pending) return;
       const label = document.createElement('p');
       label.className = 'sx-concept-method';
-      label.textContent = result.method==='generated' ? 'AI giải thích từ tài liệu' : 'AI tạm chưa khả dụng · Trích nguyên văn từ tài liệu';
+      label.textContent = result.method==='generated' ? 'AI giải thích từ tài liệu' : result.prototype ? 'Bản mẫu · Trích từ tài liệu' : 'Trích nguyên văn từ tài liệu';
       const explanation = document.createElement('p');
       explanation.className = 'sx-concept-explanation';
       explanation.textContent = result.explanation;
@@ -96,7 +98,7 @@ export function mountConceptExplainer(view,{doc,api,signal}) {
       retry.className = 'sx-btn';
       retry.textContent = 'Thử lại';
       listen(retry,'click',()=>{
-        body.innerHTML = '<p class="sx-concept-loading" role="status">Đang nhờ AI giải thích ngắn gọn…</p>';
+        body.innerHTML = '<p class="sx-concept-loading" role="status">Đang chuẩn bị giải thích…</p>';
         load(choice);
       });
       body.replaceChildren(message,retry);
@@ -137,5 +139,5 @@ export function mountConceptExplainer(view,{doc,api,signal}) {
     if (origin?.isConnected && !events.signal.aborted) origin.focus({preventScroll:true});
   });
   signal.addEventListener('abort',stop,{once:true});
-  listen(window,'hashchange',stop,{once:true});
+  if (stopOnHashChange) listen(window,'hashchange',stop,{once:true});
 }

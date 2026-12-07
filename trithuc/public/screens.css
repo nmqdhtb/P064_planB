@@ -101,11 +101,12 @@
 .sx-history small,.sx-manage-title small { display:block; font-size:.8rem; color:var(--sx-muted); margin-top:3px; }
 .sx-history button>svg:last-child { margin-left:auto; }
 .sx-learning-theme { --sx-accent: #345744; --sx-tint:#eaf0e7; }
+.sx-learning { overflow-anchor:none; }
 .sx-study-library { display:grid; gap:20px; }
 .sx-study-library .sx-field { max-width:420px; }
 .sx-study-library .sx-concept-hint { display:flex; align-items:flex-start; gap:9px; font-size:.9rem; }
 .sx-revision-setup { display:grid; gap:24px; }
-.sx-revision-setup [hidden] { display:none !important; }
+.sx-revision-setup[hidden],.sx-revision-setup [hidden] { display:none !important; }
 .sx-revision-intro h2 { margin:0 0 10px; }
 .sx-revision-intro p { max-width:75ch; }
 .sx-revision-setup>.sx-field { max-width:440px; }

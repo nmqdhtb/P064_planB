@@ -6,6 +6,7 @@ import {mountRevisionMaterials} from './revision-materials.js';
 
 let app;
 let active;
+let activeUpdate;
 const quizReturns = new Map();
 const studyReturns = new Map();
 
@@ -56,19 +57,27 @@ async function currentState() {
   return { ...session, courses: session.courses || [] };
 }
 export function configureScreens(context) { app = context; }
+export function updateScreen(root,route,params = {}) {
+  if (!activeUpdate || activeUpdate.root!==root || activeUpdate.route!==route || activeUpdate.signal.aborted || !root.contains(activeUpdate.view)) return false;
+  return activeUpdate.update(params)===true;
+}
 export async function renderScreen(root,route,params = {}) {
   active?.abort();
+  activeUpdate = null;
   const events = new AbortController();
   active = events;
   const view = document.createElement('div');
   view.className = 'sx-view sx-' + route;
   root.replaceChildren(view);
   const bind = (element,event,handler) => element.addEventListener(event,handler,{signal:events.signal});
+  const setRouteUpdater = update => {
+    if (!events.signal.aborted && root.contains(view)) activeUpdate = {root,view,route,signal:events.signal,update};
+  };
   const show = {library,review,academic:chat,learning,document:reader,account,management,history};
   if (!show[route]) return false;
   view.innerHTML = '<p class="sx-loading" role="status">Đang tải…</p>';
   try {
-    await show[route]({view,bind,route,params,signal:events.signal});
+    await show[route]({view,bind,route,params,signal:events.signal,setRouteUpdater});
   } catch (err) {
     if (!events.signal.aborted) {
       view.innerHTML = errorBox(err) + button('retry','Thử lại','refresh');
@@ -129,7 +138,7 @@ async function library({view,bind,params,signal}) {
   await update();
 }
 
-async function learning({view,bind,params,signal}) {
+async function learning({view,bind,params,signal,setRouteUpdater}) {
   const [session,{documents}] = await Promise.all([currentState(),api('/documents')]);
   if (signal.aborted) return;
   const courses = session.courses.filter(course => session.user.role === 'teacher' || session.user.courseIds.includes(course.id));
@@ -139,19 +148,27 @@ async function learning({view,bind,params,signal}) {
   const initialCourse = previous?.courseId ?? params.courseId;
   const selectedCourse = courses.some(course => course.id === initialCourse) ? initialCourse : '';
   view.classList.add('sx-learning-theme');
-  view.innerHTML = heading('Trợ lý học tập','Lên lộ trình ôn theo thời gian của bạn, từ đúng những tài liệu bạn chọn.')
-    + '<form class="sx-panel sx-revision-setup"><div class="sx-revision-intro"><span class="sx-quiz-eyebrow">LỘ TRÌNH ÔN TẬP · BẢN MẪU</span><h2>Bạn muốn ôn trong bao lâu?</h2><p>Chọn môn, tài liệu và số ngày để xem lộ trình minh họa với kiến thức trọng tâm và hoạt động tự luyện mỗi ngày.</p></div>'
+  view.innerHTML = '<form class="sx-panel sx-revision-setup"><div class="sx-revision-intro"><span class="sx-quiz-eyebrow">LỘ TRÌNH ÔN TẬP · BẢN MẪU</span><h2>Bạn muốn ôn trong bao lâu?</h2><p>Chọn môn, tài liệu và số ngày để xem lộ trình minh họa với kiến thức trọng tâm và hoạt động tự luyện mỗi ngày.</p></div>'
     + '<label class="sx-field">Môn học<select name="courseId" required>'+courseOptions(courses,selectedCourse,'Chọn môn học')+'</select></label>'
     + '<fieldset class="sx-quiz-documents"><legend>Chọn tài liệu</legend><div class="sx-quiz-doc-tools"><button type="button" data-study-all>Chọn tất cả</button><button type="button" data-study-none>Bỏ chọn</button></div><div class="sx-quiz-doc-list"></div><p class="sx-revision-selection" aria-live="polite"></p></fieldset>'
     + '<fieldset class="sx-revision-duration"><legend>Số ngày ôn</legend><div class="sx-day-options">'+[1,3,7,14,'custom'].map(value => '<label><input type="radio" name="duration" value="'+value+'"'+(value===7?' checked':'')+'><span>'+(value==='custom'?'Số khác':value+' ngày')+'</span></label>').join('')+'</div><label class="sx-field sx-custom-days" hidden>Số ngày muốn ôn<input type="number" name="customDays" min="1" max="90" step="1" inputmode="numeric" placeholder="Nhập từ 1 đến 90" disabled required><small>Từ 1 đến 90 ngày.</small></label></fieldset>'
     + '<p class="sx-concept-hint">'+sym('sparkles',17)+'<span>Bạn vẫn có thể mở tài liệu và bôi đen khái niệm để được giải thích trước khi lên lộ trình.</span></p><div class="sx-revision-error" role="alert"></div><div class="sx-revision-submit"><button type="submit" class="sx-btn sx-primary" disabled>'+sym('sparkles',18)+'Tạo lộ trình ôn</button><p class="sx-revision-status" role="status" aria-live="polite">Bộ tài liệu mới sẽ được lưu trong Tài liệu ôn bên dưới.</p></div></form><section class="sx-revision-materials"></section>';
   const setup = view.querySelector('.sx-revision-setup');
+  setup.hidden = Boolean(params.materialId);
   const select = setup.elements.courseId;
   const list = setup.querySelector('.sx-quiz-doc-list');
   const createButton = setup.querySelector('[type="submit"]');
   const errors = setup.querySelector('.sx-revision-error');
   const status = setup.querySelector('.sx-revision-status');
   const selectedIds = () => [...list.querySelectorAll('input:checked')].map(input => input.value);
+  let studyReturnId = previous ? params.studyReturnId : null;
+  function rememberSetup() {
+    studyReturnId ||= crypto.randomUUID();
+    studyReturns.delete(studyReturnId);
+    studyReturns.set(studyReturnId,{userKey,courseId:select.value,documentIds:selectedIds(),duration:setup.elements.duration.value,customDays:setup.elements.customDays.value});
+    if (studyReturns.size>20) studyReturns.delete(studyReturns.keys().next().value);
+    return {courseId:select.value,studyReturnId};
+  }
   let busy = false, ready = false;
   bind(setup,'submit',event => event.preventDefault());
   if (previous) {
@@ -193,19 +210,37 @@ async function learning({view,bind,params,signal}) {
     const link = actionOf(event.target,'a[href^="#document?"]');
     if (!link || event.button!==0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
-    const studyReturnId = crypto.randomUUID();
-    studyReturns.set(studyReturnId,{userKey,courseId:select.value,documentIds:selectedIds(),duration:setup.elements.duration.value,customDays:setup.elements.customDays.value});
-    if (studyReturns.size>20) studyReturns.delete(studyReturns.keys().next().value);
-    const materialId = new URLSearchParams(location.hash.split('?')[1]).get('materialId');
-    const back = {courseId:select.value,studyReturnId,...(materialId?{materialId}:{})};
+    const query = new URLSearchParams(location.hash.split('?')[1]);
+    const materialId = query.get('materialId');
+    const day = query.get('day');
+    const back = {...rememberSetup(),...(materialId?{courseId:query.get('courseId') || select.value,materialId}:{}),...(materialId && day?{day}:{})};
     window.history.replaceState(window.history.state,'','#learning?'+new URLSearchParams(back));
     const address = new URLSearchParams(link.hash.split('?')[1]);
     go('document',{...Object.fromEntries(address),...back});
   });
   renderDocuments(previous?.documentIds);
   updateSetup();
-  const materials = await mountRevisionMaterials(view.querySelector('.sx-revision-materials'),{api,signal,materialId:params.materialId});
+  const materials = await mountRevisionMaterials(view.querySelector('.sx-revision-materials'),{
+    api,signal,materialId:params.materialId,day:params.day,
+    onReadingChange:reading=>{
+      setup.hidden=reading;
+      view.parentElement?.style.removeProperty('min-height');
+    },
+    onDayChange:(material,day)=>{
+      const query = new URLSearchParams(location.hash.split('?')[1]);
+      if (query.get('materialId')===material.id && Number(query.get('day'))===day) return;
+      const saved = rememberSetup();
+      query.set('studyReturnId',saved.studyReturnId);
+      window.history.replaceState(window.history.state,'','#learning?'+query);
+      go('learning',{...saved,courseId:material.courseId || saved.courseId,materialId:material.id,day});
+    }
+  });
   if (signal.aborted) return;
+  setRouteUpdater(next => {
+    if (!materials.showDay(next.materialId,next.day)) return false;
+    params = next;
+    return true;
+  });
   ready = true; updateSetup();
   bind(setup,'submit',async event => {
     event.preventDefault();
@@ -272,7 +307,7 @@ async function reader({view,bind,params,signal}) {
     const toc = actionOf(event.target,'[data-section-index]');
     if (toc) return jump(toc.dataset.sectionIndex);
     const btn = actionOf(event.target);
-    if (btn?.dataset.sx===returnRoute) return go(returnRoute,returnRoute==='library' ? {} : {courseId:params.courseId || doc.courseId,...(params.quizId ? {quizId:params.quizId} : {}),...(params.returnId ? {returnId:params.returnId} : {}),...(params.studyReturnId ? {studyReturnId:params.studyReturnId} : {}),...(params.materialId ? {materialId:params.materialId} : {})});
+    if (btn?.dataset.sx===returnRoute) return go(returnRoute,returnRoute==='library' ? {} : {courseId:params.courseId || doc.courseId,...(params.quizId ? {quizId:params.quizId} : {}),...(params.returnId ? {returnId:params.returnId} : {}),...(params.studyReturnId ? {studyReturnId:params.studyReturnId} : {}),...(params.materialId ? {materialId:params.materialId} : {}),...(params.materialId && params.day ? {day:params.day} : {})});
     if (btn?.dataset.sx!=='mark') return;
     btn.disabled=true;
     try {

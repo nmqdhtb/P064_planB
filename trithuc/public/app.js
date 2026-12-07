@@ -1,5 +1,5 @@
 import { icon } from './icons.js';
-import { configureScreens, renderScreen } from './screens.js';
+import { configureScreens, renderScreen, updateScreen } from './screens.js';
 
 const state = {user:null, courses:[], documents:[], ids:[]};
 const pageNames = {overview:'Tổng quan',academic:'Trợ lý học thuật',learning:'Trợ lý học tập',library:'Trung tâm tri thức',review:'Ôn tập',history:'Lịch sử hội thoại',account:'Tài khoản',management:'Quản lý tài liệu',document:'Đọc tài liệu'};
@@ -114,6 +114,17 @@ async function render() {
     params.set('from','review'); redirected=true;
   }
   if (redirected) history.replaceState(history.state,'',urlFor(route,Object.fromEntries(params)));
+  const scrollPosition = {left:window.scrollX,top:window.scrollY,behavior:'instant'};
+  const materialId = route==='learning' ? params.get('materialId') : null;
+  if (materialId && main.querySelector('.sx-material-paper')?.dataset.materialId===materialId) {
+    // A shorter day still needs to fill the current viewport without clamping the scroll position.
+    main.style.minHeight = Math.max(0,window.innerHeight-main.getBoundingClientRect().top)+'px';
+  }
+  if (updateScreen(main,route,Object.fromEntries(params))) {
+    window.scrollTo(scrollPosition);
+    return;
+  }
+  main.style.removeProperty('min-height');
   current = Object.hasOwn(pageNames,route)?route:'overview';
   closeMenu();
   shell();

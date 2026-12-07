@@ -36,6 +36,14 @@ Trong **Trợ lý học tập**, chọn môn và đánh dấu từ 1 đến 24 t
 
 Bộ tài liệu mới được lưu riêng trong **Tài liệu ôn** bên dưới. Mở từng ngày để đọc kiến thức và bài tự luyện, hoặc mở liên kết nguồn để đối chiếu đúng mục và phiên bản. Bộ tài liệu được giữ khi tải lại trang và chỉ hiển thị trong phiên người dùng đã tạo. Nếu quyền đọc nguồn bị thu hồi, bộ tài liệu tương ứng sẽ không còn được mở hoặc liệt kê.
 
+Chọn **Ngày 1**, **Ngày 2**… để mở trang riêng của ngày đó trong cùng cửa sổ. Mỗi trang chỉ hiển thị kiến thức và bài tự luyện của ngày đang chọn; có thể dùng **Ngày trước**, **Ngày tiếp theo** hoặc nút quay lại/tiến của trình duyệt. Đường dẫn chứa số ngày nên tải lại trang hoặc quay về từ tài liệu nguồn vẫn mở đúng ngày. Bấm **Tất cả tài liệu ôn** để trở lại danh sách và phần tạo lộ trình.
+
+Mỗi bài ôn gồm **Mục tiêu hôm nay**, **Kiến thức trọng tâm**, **Ví dụ minh họa**, **Tự kiểm tra** và **Chốt kiến thức**. Phần tự kiểm tra có 3–5 câu hỏi; gợi ý và đáp án được thu gọn để bạn tự trả lời trước khi mở. Nhãn ngày cho biết hoạt động chính: học kiến thức, tự nhớ lại, vận dụng hoặc củng cố. Nội dung mô phỏng cách trợ lý AI biên soạn bài ôn từ tài liệu đã chọn, vẫn chạy ở chế độ bản mẫu.
+
+Cuối mỗi ngày, bấm **Đánh dấu đã học xong** để lưu tiến độ. Nút chuyển thành **Đã học xong**; bấm lại để bỏ đánh dấu khi muốn học lại. Ngày hoàn thành có nền xanh và dấu ✓ trên thanh ngày; ngày đang xem có thêm khung xanh. Tiến độ được giữ khi đổi ngày hoặc tải lại trang. Khi đã hoàn thành tất cả ngày trong lộ trình, nút đỏ **Xóa lộ trình** xuất hiện. Bấm nút để xóa riêng lộ trình đó và trở về danh sách; tài liệu nguồn vẫn được giữ nguyên.
+
+Trong tài liệu ôn đã lưu, mở một ngày rồi bôi đen thuật ngữ trong phần kiến thức trọng tâm và chọn **Giải thích khái niệm**. Hộp thoại dùng nội dung của đúng trọng tâm đang đọc để minh họa cách giải thích thuật ngữ. Đóng hộp thoại hoặc nhấn Escape để tiếp tục ôn.
+
 Tài liệu mới có nhãn **Bản mẫu** và ghi rõ **Nội dung minh họa theo tài liệu bạn chọn.** Mỗi trọng tâm giữ liên kết đến nguồn gốc và đoạn trích để đối chiếu. Tài liệu cũ được trích xuất vẫn giữ nhãn **Trích xuất từ tài liệu**. Lộ trình mẫu dùng tối đa 48 mục nguồn, phân bổ đều giữa các tài liệu đã chọn.
 
 ### Giải thích khái niệm khi đọc

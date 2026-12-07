@@ -3,6 +3,7 @@ import {evaluateLibrary} from '../lib/evaluation.mjs';
 import {refineWithModel} from '../lib/model.mjs';
 import {createQuiz, publicQuiz, gradeQuiz, buildStudyPlan} from '../lib/quiz.mjs';
 import {createRevisionMaterial} from '../lib/revision-material.mjs';
+import {upgradePrototypeMaterial} from '../lib/prototype-lessons.mjs';
 import {courses} from '../lib/corpus.mjs';
 import {explainConcept, sectionContainsConcept} from '../lib/concepts.mjs';
 import {ApiError, recordStore, updateRecord} from './store.mjs';
@@ -24,6 +25,7 @@ async function readInput(request) {
   const origin = request.headers.get('origin');
   if (origin && origin !== new URL(request.url).origin) throw new ApiError(403, 'Nguồn yêu cầu không hợp lệ.');
   if (request.headers.get('sec-fetch-site') === 'cross-site') throw new ApiError(403, 'Nguồn yêu cầu không hợp lệ.');
+  if (request.method === 'DELETE') return {};
   if (!(request.headers.get('content-type') || '').toLowerCase().startsWith('application/json')) throw new ApiError(415, 'Yêu cầu cần dùng định dạng JSON.');
   if (Number(request.headers.get('content-length')) > bodyLimit) throw new ApiError(413, 'Nội dung vượt quá giới hạn tải lên.');
   if (!request.body) throw new ApiError(400, 'Thiếu dữ liệu gửi lên.');
@@ -134,6 +136,10 @@ export async function handleApi(request, database, options = {}) {
     const library = await libraryState(store,context);
     if (resource === 'revision-materials') {
       const scope = `revision-materials/${context.personal}`;
+      function withProgress(material) {
+        const completed = new Set(Array.isArray(material.completedDays) ? material.completedDays : []);
+        return {...material,completedDays:[...new Set(material.days.map(day => day.day).filter(day => completed.has(day)))]};
+      }
       function canReadMaterial(material, currentLibrary = library) {
         if (!context.viewer.courseIds.includes(material.courseId)) return false;
         return material.sourceDocuments.every(source => {
@@ -141,18 +147,68 @@ export async function handleApi(request, database, options = {}) {
           catch { return false; }
         });
       }
+      async function readMaterial() {
+        const existing = await store.read(scope,id);
+        if (!existing) throw new ApiError(404,'Không tìm thấy tài liệu ôn.');
+        if (!canReadMaterial(existing.value)) throw new ApiError(403,'Quyền truy cập nguồn của tài liệu ôn đã thay đổi. Hãy tạo bộ mới từ tài liệu hiện có.');
+        const upgraded = upgradePrototypeMaterial(existing.value);
+        if (upgraded===existing.value || JSON.stringify(upgraded)===JSON.stringify(existing.value)) return existing.value;
+        return updateRecord(store,scope,id,current => {
+          if (!current) throw new ApiError(404,'Không tìm thấy tài liệu ôn.');
+          if (!canReadMaterial(current)) throw new ApiError(403,'Quyền truy cập nguồn của tài liệu ôn đã thay đổi. Hãy tạo bộ mới từ tài liệu hiện có.');
+          return upgradePrototypeMaterial(current);
+        });
+      }
       if (path.length === 2 && method === 'GET') {
         const rows = await store.list(scope);
-        return json({items:rows.map(row => row.value).filter(material => canReadMaterial(material)).sort((a,b) => b.createdAt.localeCompare(a.createdAt)).map(material => {
+        return json({items:rows.map(row => row.value).filter(material => canReadMaterial(material)).sort((a,b) => b.createdAt.localeCompare(a.createdAt)).map(withProgress).map(material => {
           const {days,...summary} = material;
           return summary;
         })});
       }
       if (path.length === 3 && method === 'GET') {
-        const existing = await store.read(scope,id);
-        if (!existing) throw new ApiError(404,'Không tìm thấy tài liệu ôn.');
-        if (!canReadMaterial(existing.value)) throw new ApiError(403,'Quyền truy cập nguồn của tài liệu ôn đã thay đổi. Hãy tạo bộ mới từ tài liệu hiện có.');
-        return json({material:existing.value});
+        return json({material:withProgress(await readMaterial())});
+      }
+      if (path.length === 5 && action === 'days' && method === 'PUT') {
+        const existing = await readMaterial();
+        const day = /^[1-9][0-9]*$/.test(path[4]) ? Number(path[4]) : NaN;
+        if (!Number.isSafeInteger(day) || !existing.days.some(item => item.day===day) || typeof input.completed!=='boolean') throw new ApiError(400,'Ngày ôn hoặc trạng thái hoàn thành không hợp lệ.');
+        const material = await updateRecord(store,scope,id,current => {
+          if (!current) throw new ApiError(404,'Không tìm thấy tài liệu ôn.');
+          if (!canReadMaterial(current)) throw new ApiError(403,'Quyền truy cập nguồn của tài liệu ôn đã thay đổi. Hãy tạo bộ mới từ tài liệu hiện có.');
+          if (!current.days.some(item => item.day===day)) throw new ApiError(400,'Ngày ôn được chọn không hợp lệ.');
+          const previous = withProgress(upgradePrototypeMaterial(current));
+          const completed = new Set(previous.completedDays);
+          if (input.completed) completed.add(day); else completed.delete(day);
+          const updated = withProgress({...previous,completedDays:[...completed]});
+          return JSON.stringify(updated.completedDays)===JSON.stringify(previous.completedDays) ? updated : {...updated,updatedAt:new Date().toISOString()};
+        });
+        return json({material});
+      }
+      if (path.length === 3 && method === 'DELETE') {
+        for (let attempt=0;attempt<5;attempt++) {
+          const existing = await store.read(scope,id);
+          if (!existing) throw new ApiError(404,'Không tìm thấy tài liệu ôn.');
+          if (!canReadMaterial(existing.value)) throw new ApiError(403,'Quyền truy cập nguồn của tài liệu ôn đã thay đổi. Hãy tạo bộ mới từ tài liệu hiện có.');
+          const material = withProgress(existing.value);
+          if (!material.days.length || material.days.some(day => !material.completedDays.includes(day.day))) throw new ApiError(409,'Hãy hoàn thành tất cả các ngày ôn trước khi xóa tài liệu.');
+          const deleted = await database.prepare('DELETE FROM workspace_records WHERE scope = ? AND id = ? AND revision = ?').bind(scope,id,existing.revision).run();
+          if (deleted.meta.changes===1) return json({deleted:true,id});
+        }
+        throw new ApiError(409,'Tiến độ ôn vừa thay đổi. Hãy tải lại tài liệu và thử xóa lại.');
+      }
+      if (path.length === 4 && action === 'explain' && method === 'POST') {
+        const material = await readMaterial();
+        const day = Number.isInteger(input.day) && material.days.find(day => day.day===input.day);
+        if (!day || !Number.isInteger(input.topicIndex) || input.topicIndex<0 || !day.topics[input.topicIndex]) throw new ApiError(400,'Ngày ôn hoặc trọng tâm được chọn không hợp lệ.');
+        const topic = day.topics[input.topicIndex];
+        const concept = cleanText(input.concept,'Khái niệm',200).normalize('NFC').replace(/\s+/gu,' ');
+        const section = {id:'day-'+day.day+'-topic-'+input.topicIndex,title:'Ngày '+day.day+' · '+topic.title,text:topic.content};
+        if (!sectionContainsConcept({title:topic.title,text:topic.content},concept)) throw new ApiError(400,'Hãy bôi đen một khái niệm có trong trọng tâm đang đọc.');
+        const explanation = await explainConcept({id:material.id,title:material.title,version:1},section,concept,options.modelEnv);
+        return json({...explanation,...(options.modelEnv?.TRITHUC_PROTOTYPE===true ? {prototype:true} : {}),source:{
+          ...explanation.source,revisionMaterialId:material.id,day:day.day,topicIndex:input.topicIndex,originalSource:topic.source
+        }});
       }
       if (path.length === 2 && method === 'POST') {
         const course = courses.find(course => course.id === input.courseId);
@@ -166,7 +222,7 @@ export async function handleApi(request, database, options = {}) {
         const generated = await createRevisionMaterial(selected,dayCount,options.modelEnv);
         if (!generated) throw new ApiError(422,'Tài liệu đã chọn chưa có đủ nội dung để tạo lộ trình ôn.');
         const material = {id:crypto.randomUUID(),title:`Lộ trình ôn ${course.name} · ${dayCount} ngày`,courseId:course.id,courseName:course.name,dayCount,documentIds,
-          sourceDocuments:selected.map(doc => ({documentId:doc.id,title:doc.title,version:doc.version})),createdAt:new Date().toISOString(),...generated};
+          sourceDocuments:selected.map(doc => ({documentId:doc.id,title:doc.title,version:doc.version})),createdAt:new Date().toISOString(),...generated,completedDays:[]};
         // Recheck sources after generation, which may take long enough for a teacher to change access.
         if (!canReadMaterial(material,await libraryState(store,context))) throw new ApiError(403,'Quyền truy cập tài liệu vừa thay đổi. Hãy chọn lại nguồn và tạo lộ trình mới.');
         if (!await store.save(scope,material.id,0,material)) throw new ApiError(409,'Chưa lưu được tài liệu ôn. Vui lòng thử lại.');

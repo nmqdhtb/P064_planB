@@ -1,4 +1,5 @@
 import {configuredGeminiModel} from './gemini-config.mjs';
+import {upgradePrototypeMaterial} from './prototype-lessons.mjs';
 
 const maxSources = 48;
 const maxTopics = 36;
@@ -114,11 +115,11 @@ export async function createRevisionMaterial(documents,dayCount,env = {}) {
   if (!rows.length) return null;
   const fallbackTopics = localTopics(rows);
   const documentCount = new Set(rows.map(row => row.documentId)).size;
-  if (env.TRITHUC_PROTOTYPE === true) return {
+  if (env.TRITHUC_PROTOTYPE === true) return upgradePrototypeMaterial({
     method:'prototype',
     overview:'Lộ trình mẫu '+dayCount+' ngày gồm '+fallbackTopics.length+' trọng tâm từ '+documentCount+' tài liệu đã chọn.'+(dayCount>fallbackTopics.length ? ' Các ngày còn lại dành cho tự nhớ lại, vận dụng và củng cố kiến thức.' : ''),
     days:distribute(fallbackTopics,dayCount)
-  };
+  });
   const fallback = reason => ({
     method:'extractive',generationFallback:reason,
     overview:'Lộ trình '+dayCount+' ngày gồm '+fallbackTopics.length+' trọng tâm trích từ '+documentCount+' tài liệu đã chọn.'+(dayCount>fallbackTopics.length ? ' Các ngày còn lại dành cho tự nhớ lại, vận dụng và củng cố kiến thức.' : ''),
