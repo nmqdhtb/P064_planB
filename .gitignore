@@ -1,0 +1,7 @@
+# Local AI log data and credentials
+.env
+.env.*
+!.env.example
+.ai-log/*
+!.ai-log/.gitkeep
+__pycache__/

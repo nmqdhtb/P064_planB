@@ -2,7 +2,7 @@ import { icon } from './icons.js';
 import { configureScreens, renderScreen, updateScreen } from './screens.js';
 
 const state = {user:null, courses:[], documents:[], ids:[]};
-const pageNames = {overview:'Tổng quan',academic:'Trợ lý học thuật',learning:'Trợ lý học tập',library:'Trung tâm tri thức',review:'Ôn tập',history:'Lịch sử hội thoại',account:'Tài khoản',management:'Quản lý tài liệu',document:'Đọc tài liệu'};
+const pageNames = {overview:'Tổng quan',academic:'Trợ lý học thuật',learning:'Lộ trình ôn tập',library:'Trung tâm tri thức',review:'Luyện tập',history:'Lịch sử hội thoại',account:'Tài khoản',management:'Quản lý tài liệu',document:'Đọc tài liệu'};
 const groups = [
   ['KHÔNG GIAN LÀM VIỆC',[['overview','grid'],['academic','cap'],['learning','learning'],['library','library']]],
   ['THƯ VIỆN CÁ NHÂN',[['review','learning'],['history','history']]],
@@ -71,7 +71,7 @@ function documentCard(doc,{from,courseId}={}) {
 function toolsSection() {
   const catalog = [
     ['academic','cap','wine','Trợ lý học thuật','Hỏi đáp chuyên sâu theo môn học với trích dẫn từ tài liệu đã kiểm chứng.','Đặt câu hỏi'],
-    ['learning','learning','sage','Trợ lý học tập','Chọn tài liệu, lên lộ trình ôn theo ngày và lưu bộ kiến thức trọng tâm.','Bắt đầu học'],
+    ['learning','learning','sage','Lộ trình ôn tập','Chọn tài liệu, lên lộ trình ôn theo ngày và lưu bộ kiến thức trọng tâm.','Bắt đầu học'],
     ['library','library','gold','Trung tâm tri thức','Tìm kiếm, khám phá và tổng hợp tài liệu trong thư viện học thuật.','Khám phá kho tài liệu'],
   ];
   return '<section class="tool-section" aria-labelledby="tools-title"><div class="section-head"><h2 id="tools-title">Công cụ học thuật</h2></div><div class="tool-grid">'+catalog.map(([route,sym,theme,title,desc,action])=>'<a class="tool-card '+theme+'" href="#'+route+'"><span class="tool-symbol '+theme+'">'+icon(sym,25)+'</span><h3>'+title+'</h3><p>'+desc+'</p><span class="tool-action">'+action+icon('chevron',13)+'</span></a>').join('')+'</div></section>';

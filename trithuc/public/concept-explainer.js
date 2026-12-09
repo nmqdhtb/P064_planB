@@ -15,7 +15,7 @@ export function mountConceptExplainer(view,{doc,api,signal,requestExplanation,st
   dialog.id = 'sx-concept-dialog';
   dialog.className = 'sx-concept-dialog';
   dialog.setAttribute('aria-labelledby','sx-concept-title');
-  dialog.innerHTML = '<header class="sx-concept-header"><span class="sx-concept-byline">'+icon('learning',19)+'Trợ lý học tập</span><button type="button" class="sx-btn sx-concept-close" aria-label="Đóng giải thích" autofocus>'+icon('x',18)+'</button></header><h2 id="sx-concept-title"></h2><div class="sx-concept-body" aria-live="polite" aria-atomic="true"></div><footer class="sx-concept-footer"></footer>';
+  dialog.innerHTML = '<header class="sx-concept-header"><span class="sx-concept-byline">'+icon('learning',19)+'Lộ trình ôn tập</span><button type="button" class="sx-btn sx-concept-close" aria-label="Đóng giải thích" autofocus>'+icon('x',18)+'</button></header><h2 id="sx-concept-title"></h2><div class="sx-concept-body" aria-live="polite" aria-atomic="true"></div><footer class="sx-concept-footer"></footer>';
   view.append(trigger,dialog);
   const title = dialog.querySelector('h2');
   const body = dialog.querySelector('.sx-concept-body');

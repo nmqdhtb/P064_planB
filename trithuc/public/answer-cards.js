@@ -14,7 +14,7 @@ function flyToSaved(card) {
   const y=destination?.width ? destination.top+destination.height/2 : 40;
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) { ghost.remove();return; }
   const animation=ghost.animate([{transform:'translate(0,0) scale(1)',opacity:1},{transform:`translate(${x-bounds.left}px,${y-Math.max(0,bounds.top)}px) scale(.08)`,opacity:.2}],{duration:850,easing:'cubic-bezier(.4,0,.2,1)'});
-  animation.finished.then(()=>{ghost.remove();target?.animate([{background:'#dcebdd'},{background:'transparent'}],{duration:700});}).catch(()=>ghost.remove());
+  animation.finished.then(()=>{ghost.remove();target?.animate([{background:'var(--green-soft)'},{background:'transparent'}],{duration:700});}).catch(()=>ghost.remove());
 }
 export function mountAnswerCards(root,{quizId,round=1,api,checks=[],onAnswered=()=>{}}) {
   const previous=listeners.get(root);if(previous){ root.removeEventListener('change',previous.change);root.removeEventListener('click',previous.click); }
@@ -25,7 +25,7 @@ export function mountAnswerCards(root,{quizId,round=1,api,checks=[],onAnswered=(
     toggle.disabled=answer.correct;toggle.textContent=answer.correct?'Gợi ý không cần thiết':'Xem gợi ý';
     body.textContent=answer.hint || '';
     card.classList.toggle('sx-card-wrong',!answer.correct);
-    card.querySelector('.sx-answer-state').textContent=answer.correct?'Chính xác. Đáp án đã được khóa.':'Chưa đúng. Đã lưu vào Ôn tập → Câu trả lời sai. Đáp án đã khóa; bạn có thể mở gợi ý.';
+    card.querySelector('.sx-answer-state').textContent=answer.correct?'Chính xác. Đáp án đã được khóa.':'Chưa đúng. Đã lưu vào Luyện tập → Câu trả lời sai. Đáp án đã khóa; bạn có thể mở gợi ý.';
   }
   checks.forEach(answer=>{const card=root.querySelector('[data-answer-card="'+answer.questionIndex+'"]');if(card)apply(card,answer);});
   const change=async event=>{

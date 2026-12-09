@@ -23,7 +23,7 @@ function sym(name,size=19) {
     ? '<svg aria-hidden="true" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">'+extraGlyphs[name]+'</svg>'
     : icon(glyphNames[name] || name,size);
 }
-const titles = { academic: 'Trợ lý học thuật', learning: 'Trợ lý học tập', hub: 'Trung tâm tri thức', auto: 'Trợ lý học thuật' };
+const titles = { academic: 'Trợ lý học thuật', learning: 'Lộ trình ôn tập', hub: 'Trung tâm tri thức', auto: 'Trợ lý học thuật' };
 const roleLabel = role => role === 'teacher' ? 'Giảng viên' : 'Sinh viên';
 const prettyDate = date => {
   if (!date || Number.isNaN(new Date(date).getTime())) return '';
@@ -267,8 +267,8 @@ async function review(context) {
   const {view,params,signal} = context;
   const wrong = params.tab === 'wrong';
   view.classList.add('sx-learning-theme');
-  view.innerHTML = heading('Ôn tập','Tạo bài trắc nghiệm từ tài liệu hoặc luyện lại các câu trả lời sai.')
-    + '<nav class="sx-review-tabs" aria-label="Nội dung ôn tập"><a data-review-practice href="'+esc(reviewAddress(params))+'"'+(!wrong ? ' aria-current="page"' : '')+'>'+sym('learning',18)+'Tạo trắc nghiệm</a><a data-review-wrong href="'+esc(reviewAddress(params,'wrong'))+'"'+(wrong ? ' aria-current="page"' : '')+'>'+sym('refresh',18)+'Câu trả lời sai</a></nav><section class="sx-review-content"></section>';
+  view.innerHTML = heading('Luyện tập','Tạo bài trắc nghiệm từ tài liệu hoặc luyện lại các câu trả lời sai.')
+    + '<nav class="sx-review-tabs" aria-label="Nội dung luyện tập"><a data-review-practice href="'+esc(reviewAddress(params))+'"'+(!wrong ? ' aria-current="page"' : '')+'>'+sym('learning',18)+'Tạo trắc nghiệm</a><a data-review-wrong href="'+esc(reviewAddress(params,'wrong'))+'"'+(wrong ? ' aria-current="page"' : '')+'>'+sym('refresh',18)+'Câu trả lời sai</a></nav><section class="sx-review-content"></section>';
   const panel = view.querySelector('.sx-review-content');
   function updateAddress(next) {
     const address = reviewAddress(next);
@@ -288,7 +288,7 @@ async function reader({view,bind,params,signal}) {
   if (signal.aborted) return;
   let marked = ids.includes(doc.id);
   const returnRoute = ['learning','review'].includes(params.from) ? params.from : 'library';
-  const returnLabel = {learning:'Trợ lý học tập',review:'Ôn tập',library:'Kho tài liệu'}[returnRoute];
+  const returnLabel = {learning:'Lộ trình ôn tập',review:'Luyện tập',library:'Kho tài liệu'}[returnRoute];
   const markButton = ()=>button('mark',marked ? 'Đã lưu' : 'Lưu tài liệu',marked ? 'check' : 'bookmark');
   view.innerHTML = '<div class="sx-reader-top">'+button(returnRoute,returnLabel,returnRoute==='library'?'book':'learning')+'<span class="sx-mark-wrap">'+markButton()+'</span></div>'
     + '<article class="sx-reader"><div class="sx-reader-intro"><span class="sx-type">'+esc(doc.type)+'</span><h1>'+esc(doc.title)+'</h1><div class="sx-meta">'+esc(doc.subject)+'<i>·</i>'+esc(doc.author)+'<i>·</i>Phiên bản '+esc(doc.version)+'</div><p>'+esc(doc.summary)+'</p><p class="sx-concept-hint">'+sym('sparkles',17)+'<span>Bôi đen một từ hoặc cụm từ trong nội dung, rồi chọn <strong>Giải thích khái niệm</strong>.</span></p></div>'
@@ -348,7 +348,7 @@ async function practiceQuiz({view,bind,params,signal,updateAddress,wrongTab}) {
   let selectedCourse = courses.some(course => course.id === initialCourse) ? initialCourse : '';
   view.classList.add('sx-practice');
   view.innerHTML = '<nav class="sx-practice-flow" aria-label="Các bước luyện tập"></nav><div class="sx-practice-tools"><button type="button" class="sx-btn" data-quiz-config>Tạo đề mới</button><button type="button" class="sx-btn" data-quiz-return hidden>Quay lại bài hiện tại</button></div>'
-    + '<div class="sx-quiz-layout"><aside class="sx-quiz-config"><span class="sx-quiz-eyebrow">ÔN TẬP THEO MÔN</span><h2>Bạn muốn ôn phần nào?</h2><p>Chọn môn, tài liệu và số câu để bắt đầu bài luyện.</p>'
+    + '<div class="sx-quiz-layout"><aside class="sx-quiz-config"><span class="sx-quiz-eyebrow">LUYỆN TẬP THEO MÔN</span><h2>Bạn muốn ôn phần nào?</h2><p>Chọn môn, tài liệu và số câu để bắt đầu bài luyện.</p>'
     + '<form class="sx-quiz-setup"><label>Môn học<select name="courseId" required>'+courseOptions(courses,selectedCourse,'Chọn môn học')+'</select></label><p class="sx-quiz-materials" aria-live="polite"></p><fieldset class="sx-quiz-documents"><legend>Chọn tài liệu</legend><div class="sx-quiz-doc-tools"><button type="button" data-docs-all>Chọn tất cả</button><button type="button" data-docs-none>Bỏ chọn</button></div><div class="sx-quiz-doc-list"></div></fieldset><label>Số câu mong muốn<select name="count">'+[5,10,15].map(count => option(count,count+' câu',5)).join('')+'</select></label><button type="submit" class="sx-btn sx-primary">'+sym('learning',18)+'Tạo bộ trắc nghiệm</button></form><p class="sx-quiz-help">Mỗi câu chỉ trả lời một lần. Chọn sai sẽ mở gợi ý và lưu câu hỏi để ôn lại.</p></aside><section class="sx-quiz-main" aria-label="Bài trắc nghiệm"><div class="sx-quiz-error" role="alert"></div><div class="sx-quiz-content"></div></section></div>';
   const setup = view.querySelector('.sx-quiz-setup');
   const content = view.querySelector('.sx-quiz-content');
